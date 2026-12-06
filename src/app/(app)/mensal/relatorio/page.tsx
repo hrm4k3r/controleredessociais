@@ -59,7 +59,7 @@ export default async function RelatorioMensal({ searchParams }: { searchParams: 
             {filled && (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-sm">
-                  <thead><tr>{["Indicador", fmtMes(r.prev).replace(" de ", "/"), fmtMes(r.month).replace(" de ", "/"), "Variação"].map((h) => <th key={h} className="th capitalize">{h}</th>)}</tr></thead>
+                  <thead><tr>{["Indicador", fmtMes(r.prev).replace(" de ", "/"), fmtMes(r.month).replace(" de ", "/"), "Variação"].map((h, i) => <th key={h} className={`th capitalize ${i > 0 ? "text-right" : ""}`}>{h}</th>)}</tr></thead>
                   <tbody>
                     {r.lines.filter((l) => l.after != null || l.before != null).map((l) => (
                       <tr key={l.key}>
