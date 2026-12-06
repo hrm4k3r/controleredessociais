@@ -49,15 +49,15 @@ export const COLLECT_HINTS: Record<string, NetworkHint> = {
     note: "Os cartões arredondam (3,14 mil). Passe o mouse no gráfico ou use Exportar para o valor exato.",
   },
   TikTok: {
-    where: "TikTok Studio → Analytics → Métricas principais. Período: Personalizado, do dia 1 ao último dia do mês.",
+    where: "TikTok Studio → Análise. No seletor do canto superior direito escolha Personalizado: do dia 1 ao último dia do mês (ex.: 1 de nov – 30). Confira em CADA aba, pois o período volta para \"Últimos 7 dias\".",
     fields: {
-      followers: "Cabeçalho do perfil: Seguidores.",
-      views: "Visualizações de vídeo.",
-      reach: "Espectadores (se a conta mostrar); senão, deixe em branco.",
-      interactions: "Curtidas + Comentários + Compartilhamentos (+ Salvos, se aparecer).",
-      clicks: "Visualizações de perfil (+ cliques no link da bio, se aparecer).",
+      followers: "Aba Seguidores → Total de seguidores (\"Todo o tempo\").",
+      views: "Aba Visão geral → Visualizações de vídeo.",
+      reach: "Aba Espectadores → Total de espectadores, com o período do mês selecionado.",
+      interactions: "Aba Visão geral: Curtidas + Comentários + Compartilhamentos (somar os três).",
+      clicks: "Aba Visão geral → Visualizações de perfil.",
     },
-    note: "Se o painel mostra 0, lance 0 (dado real). Em branco = não coletado.",
+    note: "Recompensas estimadas não é métrica de desempenho. Se o painel mostra 0, lance 0 (dado real). Abas Conteúdo e Espectadores abrem em \"Últimos 7 dias\": troque o período antes de ler.",
   },
   YouTube: {
     where: "YouTube Studio → Insights (menu à esquerda). Em \"Principais métricas\", escolha o mês fechado no seletor (ex.: novembro), não 28 dias.",

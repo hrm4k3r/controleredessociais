@@ -85,22 +85,26 @@ Observações:
 - Os cartões mostram números arredondados ("3,14 mil", "1,87 mil"). Para o valor exato, passe o mouse sobre o gráfico ou use *Exportar*; se não der, lance o arredondado (3.140 e 1.870).
 - **Pins salvos** (12) e **Público engajado** (79) já estão contidos nos Engajamentos/Público total e não têm campo próprio.
 
-## TikTok (Analytics / TikTok Studio → Métricas principais)
+## TikTok (TikTok Studio → Análise)
 
-Período: **Personalizado**, do dia 1 ao último dia do mês fechado (ex.: 1 de out a 31 de out).
+Conferido em 06/12/2026 (conta Lavanderia Mundial, nov/2026). No seletor do canto superior direito escolha **Personalizado**
+(1 de nov – 30). **Atenção:** as abas *Conteúdo*, *Espectadores* e *Seguidores* abrem em "Últimos 7 dias"; troque o período em cada uma.
 
-| Campo no sistema | Onde pegar no TikTok | Exemplo (out/2026) |
+| Campo no sistema | Onde pegar no TikTok | Exemplo (nov/2026) |
 |---|---|---|
-| **Seguidores (total)** | Cabeçalho do perfil: **Seguidores** | 38 |
-| **Visualizações** | **Visualizações de vídeo** | 0 |
-| **Alcance** | **Espectadores** (aba de visão geral/público, se existir na conta); se não achar, deixe em branco | em branco |
-| **Interações** | **Curtidas + Comentários + Compartilhamentos** (some os três; inclua *Salvos* se o painel mostrar) | 0 |
-| **Cliques/Visitas** | **Visualizações de perfil** (+ cliques no link da bio, se o painel mostrar) | 0 |
+| **Seguidores (total)** | Aba **Seguidores** → **Total de seguidores** ("Todo o tempo") | 38 |
+| **Visualizações** | Aba **Visão geral** → **Visualizações de vídeo** | 223 |
+| **Alcance** | Aba **Espectadores** → **Total de espectadores**, com o período do mês (o print enviado estava em 7 dias: 102, não vale) | confirmar no mês |
+| **Interações** | Aba **Visão geral**: **Curtidas** + **Comentários** + **Compartilhamentos** | 6 + 0 + 0 = 6 |
+| **Cliques/Visitas** | Aba **Visão geral** → **Visualizações de perfil** | 0 |
 
 Observações:
 - "Recompensas estimadas" não é métrica de desempenho e não entra no relatório.
 - Lance o **0** quando o painel mostra 0 (dado real). Campo em branco significa "não coletado".
 - Número zerado não gera percentual de variação no relatório (não existe % sobre zero); aparece só a diferença.
+- **Seguidores líquidos** (aba Seguidores) é o ganho do período: o sistema calcula os novos seguidores sozinho pela diferença dos totais.
+- Gênero, idade, localização e horários só liberam com 100 seguidores; não têm campo no sistema.
+- Origem de tráfego e Termos pesquisados (Visão geral) são úteis para o comentário do mês, sem campo próprio.
 
 ## YouTube (YouTube Studio → Insights)
 
