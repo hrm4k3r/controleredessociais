@@ -60,14 +60,15 @@ export const COLLECT_HINTS: Record<string, NetworkHint> = {
     note: "Se o painel mostra 0, lance 0 (dado real). Em branco = não coletado.",
   },
   YouTube: {
-    where: "YouTube Studio → Análises (não o Painel, que mostra 28 dias). Período: Personalizado, do dia 1 ao último dia do mês.",
+    where: "YouTube Studio → Insights (menu à esquerda). Em \"Principais métricas\", escolha o mês fechado no seletor (ex.: novembro), não 28 dias.",
     fields: {
-      followers: "Total de inscritos (Painel ou topo da Visão geral).",
-      views: "Análises → Visão geral → Visualizações.",
-      reach: "Análises → Público → Espectadores únicos (se não aparecer, em branco).",
-      interactions: "Análises → Engajamento: Curtidas + Comentários + Compartilhamentos.",
+      followers: "Insights → cartão Total de inscritos (o cartão \"Inscritos\" ao lado é só o ganho do mês).",
+      views: "Insights → Principais métricas → Visualizações (com o mês selecionado).",
+      reach: "Insights → aba Público → Público mensal (espectadores únicos no mês).",
+      interactions: "Marcações Gostei (Insights → Conteúdo, na aba Todos) + comentários e compartilhamentos (Modo avançado → Engajamento). Se tudo vier 0, lance 0.",
       clicks: "O YouTube não tem equivalente: deixe em branco.",
     },
+    note: "Os cartões \"últimos 28 dias\" (Conteúdo principal, Engajamento dos espectadores etc.) não servem: use só os que seguem o mês selecionado. Tempo de exibição e Inscritos ganhos não têm campo no sistema.",
   },
   "Google Meu Negócio": {
     where: "Perfil da Empresa no Google → Desempenho. Período: o mês fechado (disponível a partir do dia 5; o Google demora 2–3 dias).",
