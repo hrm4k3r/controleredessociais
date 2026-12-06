@@ -113,10 +113,11 @@ Em **Principais métricas** escolha o mês fechado no seletor (ex.: *novembro*).
 | **Seguidores (total)** | Insights → cartão **Total de inscritos** (o cartão "Inscritos" ao lado é só o ganho do mês, 0) | 19 |
 | **Visualizações** | Insights → Principais métricas → **Visualizações**, com o mês selecionado | 260 |
 | **Alcance** | Insights → aba **Público** → **Público mensal** (espectadores únicos no mês) | 27 |
-| **Interações** | **Marcações Gostei** (Insights → Conteúdo → Todos) + comentários e compartilhamentos (**Modo avançado** → Engajamento) | 0 |
+| **Interações** | **Modo avançado** (botão no topo de Insights, período 1–30 do mês): na tabela, clique no **+** ao lado das colunas e adicione **Marcações Gostei**, **Comentários** e **Compartilhamentos**; some os três na linha **Total** | 0 (a confirmar) |
 | **Cliques/Visitas** | O YouTube não tem equivalente de canal; deixe em branco | em branco |
 
 Observações:
+- O Modo avançado confirma o período (1 – 30 nov 2026) e o total de Visualizações (260). Os nomes exatos das colunas de comentários e compartilhamentos não apareceram na tela enviada (só Visualizações, Tempo de exibição, Inscritos, Impressões de miniaturas e Taxa de cliques); confirme ao adicioná-las.
 - **Tempo de exibição (horas)** (0,2) e **Inscritos** (ganho do mês) não têm campo próprio; os novos inscritos o sistema calcula pela diferença dos totais.
 - No exemplo as Visualizações (260) vêm quase todas de um Short; a aba Conteúdo → Shorts mostra "Visualizações intencionais" (27), que é outra métrica e não entra.
 - Cartões de "Engajamento dos espectadores", "Dispositivo", "Regiões" etc. são distribuições, sem campo no sistema.
