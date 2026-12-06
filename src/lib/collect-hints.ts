@@ -65,7 +65,7 @@ export const COLLECT_HINTS: Record<string, NetworkHint> = {
       followers: "Insights → cartão Total de inscritos (o cartão \"Inscritos\" ao lado é só o ganho do mês).",
       views: "Insights → Principais métricas → Visualizações (com o mês selecionado).",
       reach: "Insights → aba Público → Público mensal (espectadores únicos no mês).",
-      interactions: "Insights → Modo avançado (período 1–30 do mês): botão \"+\" ao lado das colunas da tabela → marque Marcações Gostei, Comentários e Compartilhamentos e some os três na linha Total. Se tudo vier 0, lance 0.",
+      interactions: "Insights → Modo avançado (período 1–30 do mês): na linha Total, some Marcações \"Gostei\" + Compartilhamentos + Comentários adicionados (se faltar coluna, use o \"+\" ao lado da tabela). Se tudo vier 0, lance 0.",
       clicks: "O YouTube não tem equivalente: deixe em branco.",
     },
     note: "Os cartões \"últimos 28 dias\" (Conteúdo principal, Engajamento dos espectadores etc.) não servem: use só os que seguem o mês selecionado. Tempo de exibição e Inscritos ganhos não têm campo no sistema.",
