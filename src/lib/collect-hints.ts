@@ -1,0 +1,89 @@
+/**
+ * Dicas de onde coletar cada número em cada rede (os nomes mudam de uma rede para outra).
+ * Os nomes dos campos do sistema continuam os mesmos; isto só orienta o preenchimento.
+ * Fonte: painéis conferidos em nov/2026 (ver docs/coleta-instagram.md). Revisar se a rede mudar o painel.
+ */
+export type HintField = "followers" | "views" | "reach" | "interactions" | "clicks";
+
+export type NetworkHint = {
+  /** Onde abrir e qual período usar. */
+  where: string;
+  fields: Partial<Record<HintField, string>>;
+  /** Campos próprios (Google). */
+  extra?: Record<string, string>;
+  note?: string;
+};
+
+export const FIELD_LABEL: Record<HintField, string> = { followers: "Seguidores (total)", views: "Visualizações", reach: "Alcance", interactions: "Interações", clicks: "Cliques/Visitas" };
+
+export const COLLECT_HINTS: Record<string, NetworkHint> = {
+  Instagram: {
+    where: "App/site do Instagram → Painel profissional → Insights. Período: Últimos 7 dias (semanal) ou o mês fechado, personalizado (mensal).",
+    fields: {
+      followers: "Aba Público → Seguidores (total atual).",
+      views: "Aba Desempenho → cartão Visualizações.",
+      reach: "Aba Desempenho → cartão Visualizadores (o antigo alcance).",
+      interactions: "Aba Desempenho → Interações por tipo de conteúdo, filtro Tudo.",
+      clicks: "Aba Desempenho → Atividade do perfil: Visitas ao perfil + Toques no link da bio (somar os dois).",
+    },
+  },
+  Facebook: {
+    where: "Meta Business Suite → Insights, com a Página selecionada. Período: o mês fechado.",
+    fields: {
+      followers: "Total de seguidores da Página (cabeçalho da Página). Não use o cartão Seguidores dos Insights: ele mostra só os ganhos do período.",
+      views: "Cartão Visualizações.",
+      reach: "Cartão Visualizadores.",
+      interactions: "Cartão Interações com o conteúdo.",
+      clicks: "Visitas (à Página) + Cliques no link (somar).",
+    },
+  },
+  Pinterest: {
+    where: "Pinterest → Analytics → Visão geral. Período: Personalizado, do dia 1 ao último dia do mês; tipo de conteúdo: Todos.",
+    fields: {
+      followers: "Total de seguidores na página do perfil (não aparece na Visão geral).",
+      views: "Impressões.",
+      reach: "Público total.",
+      interactions: "Engajamentos.",
+      clicks: "Cliques de saída.",
+    },
+    note: "Os cartões arredondam (3,14 mil). Passe o mouse no gráfico ou use Exportar para o valor exato.",
+  },
+  TikTok: {
+    where: "TikTok Studio → Analytics → Métricas principais. Período: Personalizado, do dia 1 ao último dia do mês.",
+    fields: {
+      followers: "Cabeçalho do perfil: Seguidores.",
+      views: "Visualizações de vídeo.",
+      reach: "Espectadores (se a conta mostrar); senão, deixe em branco.",
+      interactions: "Curtidas + Comentários + Compartilhamentos (+ Salvos, se aparecer).",
+      clicks: "Visualizações de perfil (+ cliques no link da bio, se aparecer).",
+    },
+    note: "Se o painel mostra 0, lance 0 (dado real). Em branco = não coletado.",
+  },
+  YouTube: {
+    where: "YouTube Studio → Análises (não o Painel, que mostra 28 dias). Período: Personalizado, do dia 1 ao último dia do mês.",
+    fields: {
+      followers: "Total de inscritos (Painel ou topo da Visão geral).",
+      views: "Análises → Visão geral → Visualizações.",
+      reach: "Análises → Público → Espectadores únicos (se não aparecer, em branco).",
+      interactions: "Análises → Engajamento: Curtidas + Comentários + Compartilhamentos.",
+      clicks: "O YouTube não tem equivalente: deixe em branco.",
+    },
+  },
+  "Google Meu Negócio": {
+    where: "Perfil da Empresa no Google → Desempenho. Período: o mês fechado (disponível a partir do dia 5; o Google demora 2–3 dias).",
+    fields: {
+      views: "Visão geral → Como as pessoas descobriram sua empresa: pessoas que visualizaram o Perfil (Pesquisa + Maps, celular + computador).",
+      interactions: "Visão geral → Interações no Perfil da Empresa (já soma chamadas, chat, agendamentos, rotas e site).",
+    },
+    extra: {
+      calls: "Aba Chamadas.",
+      directions: "Aba Orientações (rotas).",
+      website_clicks: "Aba Cliques no website.",
+      chat_clicks: "Aba Cliques no chat.",
+      bookings: "Aba Agendamentos.",
+    },
+    note: "O Google não informa seguidores, alcance nem cliques gerais. Como Interações já inclui o site, não some os cliques de novo.",
+  },
+};
+
+export const hintFor = (network: string, field: HintField): string | undefined => COLLECT_HINTS[network]?.fields[field];

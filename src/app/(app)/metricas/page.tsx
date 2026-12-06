@@ -1,3 +1,5 @@
+import CollectHint from "@/components/CollectHint";
+import { hintFor } from "@/lib/collect-hints";
 import SubmitButton from "@/components/SubmitButton";
 import { createClient } from "@/lib/supabase/server";
 import { loadDataset } from "@/lib/data";
@@ -55,11 +57,11 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
                     const old = previousMetric(ds, c.id, r.network, week);
                     const k = `m|${c.id}|${r.network}`;
                     const num = (f: "followers" | "views" | "reach" | "interactions" | "clicks") => (
-                      <input name={`${k}|${f}`} inputMode="numeric" defaultValue={cur?.[f] ?? ""} placeholder={old?.[f] != null ? `ant. ${old[f]!.toLocaleString("pt-BR")}` : ""} className="input !w-28 !bg-yellow-50 text-right" />
+                      <input title={hintFor(r.network, f)} name={`${k}|${f}`} inputMode="numeric" defaultValue={cur?.[f] ?? ""} placeholder={old?.[f] != null ? `ant. ${old[f]!.toLocaleString("pt-BR")}` : ""} className="input !w-28 !bg-yellow-50 text-right" />
                     );
                     return (
                       <tr key={r.network}>
-                        <td className="td font-medium">{r.network}</td>
+                        <td className="td align-top font-medium">{r.network}<CollectHint network={r.network} /></td>
                         <td className="td">{num("followers")}</td>
                         <td className={`td num font-semibold ${deltaColor(r.newFollowers)}`}>{deltaInt(r.newFollowers)}</td>
                         <td className="td">{num("views")}<div className={`text-right text-xs ${deltaColor(r.viewsVar)}`}>{r.viewsVar != null && `${delta(r.viewsVar)} ${r.monthly ? "vs mês ant." : "vs ant."}`}</div></td>

@@ -1,3 +1,5 @@
+import CollectHint from "@/components/CollectHint";
+import { COLLECT_HINTS, hintFor, type HintField } from "@/lib/collect-hints";
 import Link from "next/link";
 import { Fragment } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -62,11 +64,11 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
                     return (
                       <Fragment key={n}>
                         <tr>
-                          <td className="td font-medium">{n}</td>
+                          <td className="td align-top font-medium">{n}<CollectHint network={n} /></td>
                           {FIELDS.map(([f]) => isMonthly(n) && (f === "followers" || f === "reach" || f === "clicks") ? (
                             <td key={f} className="td text-center text-slate-300" title="O Google não informa este número">—</td>
                           ) : (
-                            <td key={f} className="td"><input name={`${k}|${f}`} inputMode="numeric" defaultValue={cur?.[f] ?? ""} placeholder={old?.[f] != null ? `ant. ${old[f]!.toLocaleString("pt-BR")}` : ""} className="input !w-28 !bg-yellow-50 text-right" /></td>
+                            <td key={f} className="td"><input title={hintFor(n, f as HintField)} name={`${k}|${f}`} inputMode="numeric" defaultValue={cur?.[f] ?? ""} placeholder={old?.[f] != null ? `ant. ${old[f]!.toLocaleString("pt-BR")}` : ""} className="input !w-28 !bg-yellow-50 text-right" /></td>
                           ))}
                           <td className="td"><input name={`${k}|learning`} defaultValue={cur?.learning ?? ""} className="input !min-w-56 !bg-yellow-50" /></td>
                         </tr>
@@ -76,8 +78,8 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
                             <td className="td" colSpan={6}>
                               <div className="flex flex-wrap gap-3">
                                 {GOOGLE_FIELDS.map((g) => (
-                                  <label key={g.key} className="text-xs text-slate-600">{g.label}
-                                    <input name={`${k}|${g.key}`} inputMode="numeric" defaultValue={cur?.[g.key] ?? ""} placeholder={old?.[g.key] != null ? `ant. ${old[g.key]!.toLocaleString("pt-BR")}` : ""} className="input mt-1 !w-28 !bg-yellow-50 text-right" />
+                                  <label key={g.key} className="text-xs text-slate-600">{g.label}{COLLECT_HINTS[n]?.extra?.[g.key] && <span className="block text-[11px] text-slate-400">{COLLECT_HINTS[n]!.extra![g.key]}</span>}
+                                    <input title={COLLECT_HINTS[n]?.extra?.[g.key]} name={`${k}|${g.key}`} inputMode="numeric" defaultValue={cur?.[g.key] ?? ""} placeholder={old?.[g.key] != null ? `ant. ${old[g.key]!.toLocaleString("pt-BR")}` : ""} className="input mt-1 !w-28 !bg-yellow-50 text-right" />
                                   </label>
                                 ))}
                               </div>
