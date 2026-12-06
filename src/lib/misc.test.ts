@@ -427,3 +427,29 @@ describe("páginas do trabalho (revista)", () => {
     expect(pagesSummary([], null).free).toBeNull();
   });
 });
+
+import { datasDoMes, pascoa } from "./datas-importantes";
+import { sanitize } from "./ai-suggest";
+describe("datas importantes e sugestões da IA", () => {
+  it("calcula Páscoa, Dia das Mães e Black Friday de 2026", () => {
+    expect(pascoa(2026)).toBe("2026-04-05");
+    expect(datasDoMes("2026-05-01").find((d) => d.nome === "Dia das Mães")?.date).toBe("2026-05-10");
+    expect(datasDoMes("2026-11-01").find((d) => d.nome === "Black Friday")?.date).toBe("2026-11-27");
+  });
+  it("descarta datas fora do mês, formatos e redes inválidos e limita os posts", () => {
+    const raw = {
+      analise: ["ok", ""],
+      tarefas: [{ titulo: "Pedir fotos", notas: "x", prazo: "2027-01-10" }, { titulo: "", notas: "", prazo: null }],
+      posts: [
+        { data: "2027-01-12", formato: "reels", tema: "Dica", redes: ["Instagram", "MySpace"], resumo: "Dica rápida", notas: "n" },
+        { data: "2027-02-01", formato: "Reels", tema: "", redes: [], resumo: "fora do mês", notas: "" },
+        { data: "2027-01-14", formato: "Podcast", tema: "", redes: ["Instagram"], resumo: "formato novo", notas: "" },
+      ],
+    };
+    const s = sanitize(raw, { next: "2027-01-01", networks: ["Instagram"], weeklyGoal: 1 });
+    expect(s.analise).toEqual(["ok"]);
+    expect(s.tarefas).toHaveLength(1);
+    expect(s.posts.map((p) => p.formato)).toEqual(["Reels", "Outro"]);
+    expect(s.posts[0].redes).toEqual(["Instagram"]);
+  });
+});

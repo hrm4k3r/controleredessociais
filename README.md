@@ -46,6 +46,10 @@ Os pagamentos **não** vêm preenchidos: lance/confirme em *Financeiro*.
 | `EMAIL_MODE` | `live` envia de verdade; qualquer outro valor = **modo teste** (só registra no log) |
 | `CRON_SECRET`, `WEEKLY_EMAIL_CRON_ENABLED` | Envio automático de segunda (desligado por padrão) |
 
+## Sugestões com IA
+
+Em *Relatório mensal → ✨ Sugestões com IA* a IA lê os números do mês, as publicações e as datas importantes do mês seguinte (feriados e datas comerciais do Brasil) e propõe uma análise, tarefas e posts. Nada é criado sem confirmação: você marca o que quer e o sistema cria as tarefas ("A fazer") e os posts ("Planejado"). Exige `ANTHROPIC_API_KEY` (e `AI_MODEL`, opcional).
+
 ## E-mail (Resend)
 
 1. Crie conta no Resend e **verifique um domínio** (DNS). Crie uma API key.

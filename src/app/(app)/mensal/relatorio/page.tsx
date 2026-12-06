@@ -85,6 +85,7 @@ export default async function RelatorioMensal({ searchParams }: { searchParams: 
               ) : (
                 <form action={createMonthlyLink}><input type="hidden" name="client_id" value={r.client.id} /><input type="hidden" name="mes" value={month} /><SubmitButton className="btn" pendingText="Gerando…">Gerar link e PNG para o cliente</SubmitButton></form>
               )}
+              {filled && <Link className="btn btn-ghost" href={`/mensal/relatorio/sugestoes?cliente=${r.client.id}&mes=${month}`}>✨ Sugestões com IA</Link>}
             </div>
           </div>
         );
