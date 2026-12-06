@@ -2,15 +2,14 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireModule } from "@/lib/access";
-import { loadMonthly, reportOf } from "@/lib/monthly-data";
-import { loadDataset } from "@/lib/data";
-import { deliveriesOf, isMonthISO, type Deliveries } from "@/lib/monthly";
-import { gerarPlano, type Sugestoes } from "@/lib/ai-suggest";
+import { loadPlanContext } from "@/lib/ai-context";
+import { addMonths, isMonthISO } from "@/lib/monthly";
+import { gerarPlano, parseResposta, type Sugestoes } from "@/lib/ai-suggest";
 import { isValidISO, weekStart } from "@/lib/dates";
 
 export type GerarState = { ok: true; sugestoes: Sugestoes; clientId: string; next: string } | { ok: false; error: string } | null;
 
-/** Lê os números do mês do cliente e pede à IA o plano do mês seguinte. Não grava nada. */
+/** Lê os números do mês do cliente e pede à IA (API) o plano do mês seguinte. Não grava nada. */
 export async function gerar(_prev: GerarState, fd: FormData): Promise<GerarState> {
   try {
     const sb = await createClient();
@@ -18,19 +17,31 @@ export async function gerar(_prev: GerarState, fd: FormData): Promise<GerarState
     const clientId = String(fd.get("client_id") ?? "");
     const month = String(fd.get("month") ?? "");
     if (!clientId || !isMonthISO(month)) return { ok: false, error: "Cliente ou mês inválido." };
-    const d = await loadMonthly(sb, clientId);
-    if (!d) return { ok: false, error: "Rode a migração do fechamento mensal." };
-    const report = reportOf(d, clientId, month);
-    if (!report) return { ok: false, error: "Cliente não encontrado." };
-    if (!report.items.some((i) => i.has)) return { ok: false, error: "Este mês ainda não tem números lançados. Lance em Fechamento mensal e volte aqui." };
-    const ds = await loadDataset(sb, clientId).catch(() => null);
-    const c = ds?.clients[0];
-    const deliveries: Deliveries | null = ds && c ? deliveriesOf(ds.posts, ds.postNetworks, c.id, month, c.weekly_goal) : null;
-    const networks = report.items.map((i) => i.network);
-    const { sugestoes, next } = await gerarPlano(report, deliveries, c?.weekly_goal ?? 3, networks);
+    const c = await loadPlanContext(sb, clientId, month);
+    const { sugestoes, next } = await gerarPlano(c.report, c.deliveries, c.weeklyGoal, c.networks);
     return { ok: true, sugestoes, clientId, next };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Não foi possível gerar as sugestões." };
+  }
+}
+
+/** Lê a resposta que a pessoa colou (do Claude no navegador) e devolve as sugestões validadas. Não grava nada. */
+export async function lerResposta(_prev: GerarState, fd: FormData): Promise<GerarState> {
+  try {
+    const sb = await createClient();
+    await requireModule(sb, "social");
+    const clientId = String(fd.get("client_id") ?? "");
+    const month = String(fd.get("month") ?? "");
+    const texto = String(fd.get("resposta") ?? "");
+    if (!clientId || !isMonthISO(month)) return { ok: false, error: "Cliente ou mês inválido." };
+    if (texto.trim().length < 20) return { ok: false, error: "Cole aqui a resposta da IA." };
+    if (texto.length > 60_000) return { ok: false, error: "Texto grande demais." };
+    const c = await loadPlanContext(sb, clientId, month);
+    const next = addMonths(month, 1);
+    const sugestoes = parseResposta(texto, { next, networks: c.networks, weeklyGoal: c.weeklyGoal });
+    return { ok: true, sugestoes, clientId, next };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Não foi possível ler a resposta." };
   }
 }
 

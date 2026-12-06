@@ -429,7 +429,7 @@ describe("páginas do trabalho (revista)", () => {
 });
 
 import { datasDoMes, pascoa } from "./datas-importantes";
-import { sanitize } from "./ai-suggest";
+import { sanitize, parseResposta } from "./ai-suggest";
 describe("datas importantes e sugestões da IA", () => {
   it("calcula Páscoa, Dia das Mães e Black Friday de 2026", () => {
     expect(pascoa(2026)).toBe("2026-04-05");
@@ -451,5 +451,20 @@ describe("datas importantes e sugestões da IA", () => {
     expect(s.tarefas).toHaveLength(1);
     expect(s.posts.map((p) => p.formato)).toEqual(["Reels", "Outro"]);
     expect(s.posts[0].redes).toEqual(["Instagram"]);
+  });
+});
+
+describe("resposta colada da IA", () => {
+  const ctx = { next: "2027-01-01", networks: ["Instagram"], weeklyGoal: 3 };
+  it("aceita JSON com cerca de código e texto em volta", () => {
+    const txt = 'Claro! Aqui está:\n```json\n{"analise":["Subiu"],"tarefas":[],"posts":[{"data":"2027-01-12","formato":"Reels","tema":"Dica","redes":["Instagram"],"resumo":"Ideia","notas":"x"}]}\n```\nQualquer ajuste, avise.';
+    const r = parseResposta(txt, ctx);
+    expect(r.posts).toHaveLength(1);
+    expect(r.analise).toEqual(["Subiu"]);
+  });
+  it("dá erro legível para texto sem JSON, JSON quebrado ou sem nada válido", () => {
+    expect(() => parseResposta("sem json nenhum aqui", ctx)).toThrow(/Não encontrei/);
+    expect(() => parseResposta('{"analise": ["a",', ctx)).toThrow(/Não encontrei|incompleto/);
+    expect(() => parseResposta('{"analise":[],"tarefas":[],"posts":[]}', ctx)).toThrow(/não trouxe/);
   });
 });

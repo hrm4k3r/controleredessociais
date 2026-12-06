@@ -1,20 +1,42 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
-import { gerar, criar, type CriarResult, type GerarState } from "./actions";
+import { gerar, lerResposta, criar, type CriarResult, type GerarState } from "./actions";
 import { fmtData } from "@/lib/dates";
 
-export default function SugestoesClient({ clientId, month, hasKey }: { clientId: string; month: string; hasKey: boolean }) {
-  const [state, run, pending] = useActionState<GerarState, FormData>(gerar, null);
+export default function SugestoesClient({ clientId, month, pedido, hasKey }: { clientId: string; month: string; pedido: string; hasKey: boolean }) {
+  const [gen, runGen, genPending] = useActionState<GerarState, FormData>(gerar, null);
+  const [rd, runRead, readPending] = useActionState<GerarState, FormData>(lerResposta, null);
+  const [copied, setCopied] = useState(false);
+  const state = rd?.ok || !gen ? rd ?? gen : gen; // mostra o resultado mais recente disponível
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(pedido); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch { setCopied(false); }
+  };
   return (
     <div className="space-y-5">
-      <form action={run} className="card flex flex-wrap items-center gap-3">
+      <div className="card space-y-3">
+        <h2 className="font-bold text-navy">1. Copie o pedido e cole no Claude</h2>
+        <p className="text-sm text-slate-600">O pedido já leva os números do mês, as publicações e as datas importantes do mês seguinte. Abra uma conversa nova em <b>claude.ai</b>, cole e envie.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn btn-accent" onClick={copy}>{copied ? "Copiado ✔" : "Copiar pedido"}</button>
+          <a className="btn btn-ghost" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Abrir o Claude</a>
+        </div>
+        <details className="text-sm"><summary className="cursor-pointer text-accent">Ver o pedido</summary><textarea readOnly value={pedido} rows={10} className="input mt-2 font-mono text-xs" /></details>
+      </div>
+      <form action={runRead} className="card space-y-3">
+        <h2 className="font-bold text-navy">2. Cole a resposta do Claude aqui</h2>
         <input type="hidden" name="client_id" value={clientId} />
         <input type="hidden" name="month" value={month} />
-        <button className="btn btn-accent" disabled={pending || !hasKey}>{pending ? "Lendo os números e pensando…" : state?.ok ? "Gerar de novo" : "Gerar sugestões com IA"}</button>
-        <span className="text-sm text-slate-600">A IA lê os números do mês, as publicações e as datas importantes do mês seguinte. Nada é criado sem a sua confirmação.</span>
+        <textarea name="resposta" rows={8} placeholder="Cole a resposta inteira (o JSON que o Claude devolveu)" className="input font-mono text-xs" />
+        <button className="btn btn-accent" disabled={readPending}>{readPending ? "Lendo…" : "Ler resposta"}</button>
       </form>
-      {!hasKey && <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm">Falta configurar a chave da IA. Na Vercel, crie a variável <code>ANTHROPIC_API_KEY</code> e faça o redeploy.</div>}
+      {hasKey && (
+        <form action={runGen} className="card flex flex-wrap items-center gap-3">
+          <input type="hidden" name="client_id" value={clientId} />
+          <input type="hidden" name="month" value={month} />
+          <button className="btn btn-ghost" disabled={genPending}>{genPending ? "Gerando…" : "Ou gerar direto com a IA (API)"}</button>
+        </form>
+      )}
       {state && !state.ok && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{state.error}</div>}
       {state?.ok && <Result key={JSON.stringify(state.sugestoes).length + state.next} clientId={state.clientId} s={state.sugestoes} />}
     </div>

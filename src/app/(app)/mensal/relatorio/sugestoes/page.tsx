@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { one } from "@/lib/params";
 import { addMonths, fmtMes, isMonthISO } from "@/lib/monthly";
+import { loadPlanContext } from "@/lib/ai-context";
+import { buildManualPrompt } from "@/lib/ai-suggest";
 import SugestoesClient from "./SugestoesClient";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +18,8 @@ export default async function Sugestoes({ searchParams }: { searchParams: Promis
   const sb = await createClient();
   const { data: client } = await sb.from("clients").select("id,name").eq("id", clientId).maybeSingle();
   if (!client) notFound();
+  let pedido = "", erro = "";
+  try { const c = await loadPlanContext(sb, clientId, month); pedido = buildManualPrompt(c.report, c.deliveries, c.weeklyGoal, c.networks).text; } catch (e) { erro = e instanceof Error ? e.message : "Erro"; }
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <Link href={`/mensal/relatorio?mes=${month}`} className="text-sm text-accent underline">← Voltar ao relatório mensal</Link>
@@ -23,7 +27,7 @@ export default async function Sugestoes({ searchParams }: { searchParams: Promis
         <h1 className="page-title">Sugestões com IA — {client.name as string}</h1>
         <p className="capitalize text-slate-600">Resultado de {fmtMes(month)} → plano de {fmtMes(addMonths(month, 1))}</p>
       </div>
-      <SugestoesClient clientId={clientId} month={month} hasKey={!!process.env.ANTHROPIC_API_KEY} />
+      {erro ? <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm">{erro}</div> : <SugestoesClient clientId={clientId} month={month} pedido={pedido} hasKey={!!process.env.ANTHROPIC_API_KEY} />}
     </div>
   );
 }

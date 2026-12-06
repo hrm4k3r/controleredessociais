@@ -114,3 +114,29 @@ export async function gerarPlano(report: MonthlyReport, deliveries: Deliveries |
   if (!tool) throw new Error("A IA não devolveu um plano. Tente de novo.");
   return { sugestoes: sanitize(tool.input, { next, networks, weeklyGoal }), next };
 }
+
+/** Pedido completo para colar numa conversa com a IA (sem API): instruções + dados + formato JSON da resposta. */
+export function buildManualPrompt(report: MonthlyReport, deliveries: Deliveries | null, weeklyGoal: number, networks: string[]): { text: string; next: string } {
+  const { system, user, next } = buildPrompt(report, deliveries, weeklyGoal, networks);
+  const exemplo = { analise: ["ponto 1", "ponto 2"], tarefas: [{ titulo: "…", notas: "…", prazo: `${next.slice(0, 7)}-10` }], posts: [{ data: `${next.slice(0, 7)}-12`, formato: DEFAULT_FORMATS[0], tema: DEFAULT_THEMES[0], redes: [networks[0] ?? "Instagram"], resumo: "ideia do post em uma frase", notas: "por que este post" }] };
+  const text = `${system}
+
+${user.replace('Gere a análise e o plano chamando a ferramenta "plano_do_mes".', "Gere a análise e o plano.")}
+
+FORMATO DA RESPOSTA: devolva SOMENTE um JSON válido (sem texto antes ou depois, sem comentários), exatamente neste formato:
+${JSON.stringify(exemplo, null, 2)}
+(analise: 3 a 6 pontos; tarefas: no máximo 12; posts: respeitando a meta semanal.)`;
+  return { text, next };
+}
+
+/** Lê a resposta colada (aceita cercas ```json e texto em volta) e valida. Lança erro legível se não for um JSON do plano. */
+export function parseResposta(text: string, ctx: { next: string; networks: string[]; weeklyGoal: number }): Sugestoes {
+  const clean = text.replace(/```(?:json)?/gi, "");
+  const a = clean.indexOf("{"), b = clean.lastIndexOf("}");
+  if (a < 0 || b <= a) throw new Error("Não encontrei o JSON na resposta. Cole a resposta inteira da IA, começando em { e terminando em }.");
+  let raw: unknown;
+  try { raw = JSON.parse(clean.slice(a, b + 1)); } catch { throw new Error("O JSON colado está incompleto ou com erro. Peça à IA: “reenvie só o JSON, completo”."); }
+  const s = sanitize(raw, ctx);
+  if (s.analise.length === 0 && s.tarefas.length === 0 && s.posts.length === 0) throw new Error("A resposta não trouxe análise, tarefas nem posts válidos (confira se as datas estão no mês seguinte).");
+  return s;
+}
