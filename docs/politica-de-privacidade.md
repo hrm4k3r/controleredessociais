@@ -14,14 +14,15 @@ Contato para assuntos de privacidade: [e-mail de contato].
 Esta política explica como tratamos informações das contas de redes sociais dos nossos **clientes**, quando eles nos autorizam a acessá-las, e de visitantes do nosso site.
 
 ## 3. Sistema interno e acesso às contas dos clientes
-Usamos um sistema interno de gestão ("Rixxer Hub") para acompanhar o desempenho das contas que administramos. Para isso, e **somente depois de o cliente nos autorizar**, o sistema se conecta às APIs oficiais de plataformas como **Meta (Instagram e Facebook)** e **Pinterest**.
+Usamos um sistema interno de gestão ("Rixxer Hub") para acompanhar o desempenho das contas que administramos. Para isso, e **somente depois de o cliente nos autorizar**, o sistema se conecta às APIs oficiais de plataformas como **Meta (Instagram e Facebook)**, **Pinterest** e **Google/YouTube**.
 
 ### Que dados acessamos
 Apenas **métricas agregadas de desempenho** da conta autorizada, como:
 - número de seguidores;
 - alcance e impressões (visualizações);
 - interações e engajamentos;
-- cliques e visitas ao perfil.
+- cliques e visitas ao perfil;
+- no YouTube: inscritos, visualizações, interações e espectadores únicos do canal (via YouTube Analytics API e YouTube Data API, com acesso somente leitura).
 
 ### O que não fazemos
 - **Não publicamos, editamos nem apagamos** conteúdo nas contas por meio dessa conexão. O acesso é de **somente leitura**.
@@ -47,11 +48,15 @@ Mantemos as métricas enquanto durar o contrato com o cliente, para formar o his
 O cliente pode retirar a autorização a qualquer momento, diretamente na plataforma:
 - **Instagram/Facebook:** nas configurações da conta ou da Página, em aplicativos e sites conectados / acesso de parceiros do Business Manager.
 - **Pinterest:** em Configurações → Contas → Aplicativos autorizados.
+- **Google/YouTube:** em https://myaccount.google.com/permissions, removendo o acesso do app "Rixxer Hub".
 
 Também pode pedir a revogação e a exclusão pelo contato acima. Depois da revogação, deixamos de acessar a conta.
 
 ## 8. Direitos do titular (LGPD)
 Conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018), você pode solicitar: confirmação do tratamento, acesso, correção, anonimização ou exclusão dos dados, informação sobre compartilhamento e revogação do consentimento. Escreva para [e-mail de contato].
+
+### Dados de usuário do Google
+O uso e a transferência, para qualquer outro app, das informações recebidas das APIs do Google seguem a [Política de Dados do Usuário dos Serviços de API do Google](https://developers.google.com/terms/api-services-user-data-policy), incluindo os requisitos de **Uso Limitado**. Usamos os dados do YouTube apenas para exibir e relatar o desempenho do canal ao próprio cliente, não os transferimos a terceiros, não os usamos para publicidade e nenhuma pessoa os lê, exceto para segurança, obrigação legal ou com consentimento.
 
 ## 9. Compartilhamento
 Podemos compartilhar dados apenas com prestadores que fazem parte da operação do sistema (por exemplo, hospedagem e banco de dados), sob obrigação de confidencialidade e segurança, ou quando exigido por lei.
