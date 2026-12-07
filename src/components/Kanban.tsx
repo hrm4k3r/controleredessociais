@@ -3,14 +3,15 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import DateInput from "@/components/DateInput";
-import { fmtDiaMes, spParts, spToISO, todayISO } from "@/lib/dates";
+import { addDays, fmtDiaMes, spParts, spToISO, todayISO } from "@/lib/dates";
+import PushToggle from "@/components/PushToggle";
 import Link from "next/link";
 import Author from "@/components/Author";
 import FormatPicker from "@/components/FormatPicker";
 import { allowsMultiFormat, normalizeFormat, splitFormats } from "@/lib/format";
 import CollectedAt from "@/components/CollectedAt";
 import { LS_TIMER, type Pomo } from "@/lib/pomodoro";
-import { durationLabel, positionAt, TASK_COLUMNS, type PostSync, type Task, type TaskStatus } from "@/lib/tasks";
+import { byDue, durationLabel, positionAt, TASK_COLUMNS, urgencyOf, type PostSync, type Task, type TaskStatus } from "@/lib/tasks";
 import { carryOver, createTask, deleteTask, moveTask, updateTask } from "@/app/(app)/tarefas/actions";
 
 type ClientOpt = { id: string; name: string };
@@ -21,7 +22,7 @@ const clock = (iso: string, today: string) => { const p = spParts(iso); return p
 /** Lê data+hora de um par de campos do formulário; vazio = null (limpa). */
 const whenOf = (f: FormData, k: string): string | null => spToISO(String(f.get(`${k}|date`) ?? ""), String(f.get(`${k}|time`) ?? ""));
 const durationFocus = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min}min`);
-const byPos = (a: Task, b: Task) => a.position - b.position;
+const URG = { late: { bar: "#ef4444", badge: "bg-red-100 text-red-800", label: "Atrasado ou vence hoje" }, soon: { bar: "#f59e0b", badge: "bg-yellow-100 text-yellow-800", label: "Vence em 1 ou 2 dias" }, ok: { bar: "#22c55e", badge: "bg-green-100 text-green-800", label: "Prazo folgado" } } as const;
 
 export default function Kanban({ week, initial, clients, nextWeekHref, defaultClientId, names, formats, themes, accountsByClient }: {
   week: string; initial: Task[]; clients: ClientOpt[]; nextWeekHref: string; defaultClientId?: string; names: Record<string, string>;
@@ -50,7 +51,7 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
     return () => { window.removeEventListener("pomodoro:active", onActive); window.removeEventListener("pomodoro:done", onDone); };
   }, []);
   const clientName = new Map(clients.map((c) => [c.id, c.name]));
-  const col = (id: TaskStatus) => tasks.filter((t) => t.status === id).sort(byPos);
+  const col = (id: TaskStatus) => tasks.filter((t) => t.status === id).sort(byDue);
   const fail = (msg: string) => setError(msg);
   /** Aplica o resultado da geração automática de post (cartão concluído -> "Planejado"). */
   function applyPost(id: string, p: PostSync) {
@@ -122,6 +123,14 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <PushToggle />
+        <p className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
+          <span className="font-semibold">Prazo:</span>
+          {(["late", "soon", "ok"] as const).map((u) => <span key={u} className="inline-flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: URG[u].bar }} />{URG[u].label}</span>)}
+          <span>· ordenado pelo prazo</span>
+        </p>
+        </div>
         <p className="text-xs text-slate-500">Arraste os cartões entre as colunas ou use os botões ← e → do cartão. Clique em um cartão para editar. Ao concluir, o cartão vira um post "Planejado" em Postagens.</p>
         <button
           className="btn btn-ghost" disabled={busy}
@@ -157,7 +166,7 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
               <div className="flex min-h-10 flex-col gap-2">
                 {list.map((t) => {
                   const showInd = over?.col === c.id && visible[over.index]?.id === t.id;
-                  const late = t.due_date && t.status !== "concluido" && t.due_date < today;
+                  const urg = urgencyOf(t.due_date, t.status, today, addDays);
                   return (
                     <div key={t.id} className="contents">
                       {showInd && indicator}
@@ -167,12 +176,12 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
                         onDragEnd={() => { setDragId(null); setOver(null); }}
                         onClick={() => setEditing(t)}
                         className={`cursor-grab rounded-xl border border-line bg-surface p-3 text-sm shadow-sm hover:border-accent active:cursor-grabbing ${dragId === t.id ? "opacity-40" : ""}`}
-                        style={t.client_id ? { borderLeft: `4px solid hsl(${hue(clientName.get(t.client_id) ?? t.client_id)} 65% 55%)` } : undefined}
+                        style={urg ? { borderLeft: `4px solid ${URG[urg].bar}` } : t.client_id ? { borderLeft: `4px solid hsl(${hue(clientName.get(t.client_id) ?? t.client_id)} 65% 55%)` } : undefined}
                       >
                         <div className={t.status === "concluido" ? "text-slate-500 line-through" : "font-medium"}>{t.title}</div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                           {t.client_id && <span className="badge bg-slate-100 text-slate-700">{clientName.get(t.client_id) ?? "Cliente"}</span>}
-                          {t.due_date && <span className={`badge ${late ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-700"}`}>⏰ {fmtDiaMes(t.due_date)}</span>}
+                          {t.due_date && <span className={`badge ${urg ? URG[urg].badge : "bg-slate-100 text-slate-700"}`} title={urg ? URG[urg].label : undefined}>⏰ {fmtDiaMes(t.due_date)}</span>}
                           {splitFormats(t.format).map((f) => <span key={f} className="badge bg-slate-100 text-slate-700">{f}</span>)}
                           {t.theme && <span className="badge bg-slate-100 text-slate-700">{t.theme}</span>}
                           {t.networks?.length > 0 && <span className="badge bg-slate-100 text-slate-700" title="Redes">{t.networks.join(", ")}</span>}

@@ -41,3 +41,15 @@ export function durationLabel(start: string | null, end: string | null): string 
   const h = Math.floor(min / 60), m = min % 60;
   return h === 0 ? `${m}min` : m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
 }
+
+/** Urgência pelo prazo: "late" (atrasado ou vence hoje) = vermelho; "soon" (amanhã ou depois) = amarelo; "ok" (3+ dias) = verde. Sem prazo ou concluído: null. */
+export type Urgency = "late" | "soon" | "ok";
+export function urgencyOf(due: string | null, status: string, today: string, addDays: (iso: string, n: number) => string): Urgency | null {
+  if (!due || status === "concluido") return null;
+  if (due <= today) return "late";
+  if (due <= addDays(today, 2)) return "soon";
+  return "ok";
+}
+/** Ordem do quadro: prazo mais próximo primeiro; sem prazo por último; empate pela posição. */
+export const byDue = (a: Pick<Task, "due_date" | "position">, b: Pick<Task, "due_date" | "position">) =>
+  (a.due_date ?? "9999-99-99").localeCompare(b.due_date ?? "9999-99-99") || a.position - b.position;

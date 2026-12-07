@@ -486,3 +486,28 @@ describe("link do material", () => {
     expect(cleanUrl("")).toBeNull();
   });
 });
+
+import { urgencyOf, byDue } from "./tasks";
+import { addDays as addD } from "./dates";
+import { alertText } from "./push";
+describe("urgência dos prazos", () => {
+  const t = "2026-12-10";
+  it("classifica por data", () => {
+    expect(urgencyOf("2026-12-09", "a_fazer", t, addD)).toBe("late");
+    expect(urgencyOf("2026-12-10", "a_fazer", t, addD)).toBe("late");
+    expect(urgencyOf("2026-12-11", "a_fazer", t, addD)).toBe("soon");
+    expect(urgencyOf("2026-12-12", "em_andamento", t, addD)).toBe("soon");
+    expect(urgencyOf("2026-12-13", "a_fazer", t, addD)).toBe("ok");
+    expect(urgencyOf(null, "a_fazer", t, addD)).toBeNull();
+    expect(urgencyOf("2026-12-01", "concluido", t, addD)).toBeNull();
+  });
+  it("ordena por prazo, sem prazo por último", () => {
+    const l = [{ due_date: null, position: 1 }, { due_date: "2026-12-12", position: 2 }, { due_date: "2026-12-11", position: 3 }].sort(byDue);
+    expect(l.map((x) => x.due_date)).toEqual(["2026-12-11", "2026-12-12", null]);
+  });
+  it("monta o texto do alerta", () => {
+    const m = alertText([{ title: "A", due_date: "2026-12-08" }, { title: "B", due_date: "2026-12-10" }, { title: "C", due_date: "2026-12-11" }], "2026-12-10", addD);
+    expect(m?.title).toBe("Tarefas: 1 atrasada, 1 vence hoje, 1 vence amanhã");
+    expect(alertText([], "2026-12-10", addD)).toBeNull();
+  });
+});
