@@ -1,3 +1,4 @@
+import { FORMAT_SEP } from "@/lib/format";
 import { DEFAULT_FORMATS, DEFAULT_THEMES } from "./constants";
 import { addDays, fmtData, isValidISO, monthEnd, diaSemana } from "./dates";
 import { datasDoMes } from "./datas-importantes";
@@ -19,15 +20,17 @@ export function describeMonth(report: MonthlyReport, deliveries: Deliveries | nu
   for (const l of report.lines) out.push(`- ${l.label}: ${l.pct ? `${((l.after ?? 0) * 100).toFixed(1)}%` : nf(l.after)} | ${l.before == null ? "—" : l.pct ? `${(l.before * 100).toFixed(1)}%` : nf(l.before)} | ${l.delta == null ? "—" : l.pct ? `${(l.delta * 100).toFixed(1)} p.p.` : `${l.delta > 0 ? "+" : ""}${nf(l.delta)}${l.deltaPct != null ? ` (${Math.round(l.deltaPct * 100)}%)` : ""}`}`);
   for (const it of report.items.filter((i) => i.has)) {
     out.push(`Rede ${it.network}:`);
-    for (const l of it.lines) out.push(`  - ${l.label}: ${l.pct ? `${((l.after ?? 0) * 100).toFixed(1)}%` : nf(l.after)} (antes: ${l.before == null ? "—" : l.pct ? `${(l.before * 100).toFixed(1)}%` : nf(l.before)})`);
+    for (const l of it.lines) if (!(it.network.toLowerCase().includes("google") && l.pct)) out.push(`  - ${l.label}: ${l.pct ? `${((l.after ?? 0) * 100).toFixed(1)}%` : nf(l.after)} (antes: ${l.before == null ? "—" : l.pct ? `${(l.before * 100).toFixed(1)}%` : nf(l.before)})`);
     for (const g of it.google) if (g.cur != null) out.push(`  - ${g.label}: ${nf(g.cur)} (antes: ${nf(g.prev)})`);
     if (it.learning) out.push(`  - Anotação do mês: ${it.learning}`);
   }
   if (deliveries) {
     out.push(`Publicações no mês: ${deliveries.total} (meta proporcional: ${deliveries.goal ?? "—"}; meta semanal: ${weeklyGoal}).`);
-    if (deliveries.byFormat.length) out.push(`Por formato: ${deliveries.byFormat.map((f) => `${f.label} ${f.n}`).join(", ")}.`);
+    const fmts = new Map<string, number>();
+    for (const f of deliveries.byFormat) for (const one of f.label.split(FORMAT_SEP)) fmts.set(one, (fmts.get(one) ?? 0) + f.n);
+    if (fmts.size) out.push(`Por formato (um post com vários formatos conta em cada um): ${[...fmts].map(([k, n]) => `${k} ${n}`).join(", ")}.`);
     if (deliveries.byNetwork.length) out.push(`Por rede: ${deliveries.byNetwork.map((f) => `${f.label} ${f.n}`).join(", ")}.`);
-    if (deliveries.posts.length) out.push(`Posts publicados: ${deliveries.posts.slice(0, 20).map((p) => `${fmtData(p.date)} ${p.format ?? ""} ${p.summary ?? ""}`.trim()).join(" | ")}`);
+    if (deliveries.posts.length) out.push(`Posts publicados: ${deliveries.posts.slice(0, 20).map((p) => `${fmtData(p.date)} ${(p.format ?? "").split(FORMAT_SEP).join(" e ")} ${p.summary ?? ""}`.trim()).join(" | ")}`);
   }
   if (report.note?.comment) out.push(`Comentário do mês: ${report.note.comment}`);
   if (report.note?.next_steps) out.push(`Próximos passos já anotados: ${report.note.next_steps}`);
