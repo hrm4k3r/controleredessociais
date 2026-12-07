@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   if (!metaConfigured()) return NextResponse.json({ erro: "META_ACCESS_TOKEN não configurado" }, { status: 500 });
 
   const until = Math.floor(Date.now() / 1000), since = until - 30 * 86400;
-  let pagesRes = await graph<{ data: Page[] }>("me/accounts", { fields: "id,name", limit: 100 });
+  let pagesRes = await graph<{ data: Page[] }>("me/accounts", { fields: "id,name,access_token", limit: 100 });
   if (!pagesRes.ok || !pagesRes.data.data?.length) {
     const alt = await graph<{ data: Page[] }>("me/assigned_pages", { fields: "id,name", limit: 100 });
     if (alt.ok && alt.data.data?.length) pagesRes = alt;
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
     const fb: Record<string, unknown> = {};
     const info = await graph<Record<string, unknown>>(p.id, { fields: "followers_count,fan_count,instagram_business_account{id,username,followers_count,media_count}" });
     for (const m of FB_METRICS) {
-      const r = await graph<{ data: Insight[] }>(`${p.id}/insights`, { metric: m, period: "day", since, until });
+      const r = await graph<{ data: Insight[] }>(`${p.id}/insights`, { metric: m, period: "day", since, until }, p.access_token);
       fb[m] = r.ok ? (r.data.data?.[0] ? metricValue(r.data.data[0]) : "sem dados") : r.error;
     }
     const igRaw = info.ok ? (info.data.instagram_business_account as { id: string; username?: string; followers_count?: number; media_count?: number } | undefined) : undefined;
