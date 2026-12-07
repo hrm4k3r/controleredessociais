@@ -4,9 +4,11 @@ import { Flash } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { requireModule } from "@/lib/access";
 import { socialClientFilter } from "@/lib/social-clients";
-import { ok as okParam } from "@/lib/params";
+import { ok as okParam, one } from "@/lib/params";
 import { metaConfigured } from "@/lib/meta";
 import { listMetaPages } from "@/lib/meta-collect";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { pinterestConfigured } from "@/lib/pinterest";
 import { saveMetaLinks } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -28,11 +30,39 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
   const head = (
     <div>
       <Link href="/cadastros" className="text-sm text-accent underline">← Cadastros</Link>
-      <h1 className="page-title">Ligar contas Meta</h1>
-      <p className="text-sm text-slate-600">Escolha, para cada conta do cliente, a Página do Facebook ou o Instagram profissional correspondente. Depois disso, o botão “Buscar da Meta” preenche os números.</p>
+      <h1 className="page-title">Ligar contas (Meta e Pinterest)</h1>
+      <p className="text-sm text-slate-600">Ligue cada conta do cliente ao Instagram/Página (Meta) ou conecte o Pinterest dela. Depois disso, o botão “Buscar das redes” preenche os números.</p>
     </div>
   );
-  if (!metaConfigured()) return <div className="space-y-5">{head}{box("Configure META_ACCESS_TOKEN na Vercel (token de usuário do sistema) e faça o redeploy.")}</div>;
+  const pinOn = pinterestConfigured();
+  const pin = one(sp.pin);
+  const PIN_MSG: Record<string, string> = { negado: "Você recusou o acesso no Pinterest.", state: "A conexão expirou ou é inválida. Tente conectar de novo.", codigo: "O Pinterest não devolveu o código de acesso.", conta: "Conta do Pinterest não encontrada." };
+  const pinBox = pin ? box(pin === "erro" ? `O Pinterest recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : PIN_MSG[pin] ?? "Não foi possível conectar o Pinterest.", false) : null;
+  const pinRows = pinOn ? await (async () => {
+    const { data: pins } = await sb.from("accounts").select("id,client_id").eq("network", "Pinterest");
+    const ids = (pins ?? []).map((p) => p.id as string);
+    const { data: conns } = ids.length ? await createAdminClient().from("pinterest_connections").select("account_id,username,expires_at").in("account_id", ids) : { data: [] };
+    const by = new Map((conns ?? []).map((c) => [c.account_id as string, c]));
+    return (pins ?? []).map((p) => ({ id: p.id as string, name: (clients ?? []).find((c) => c.id === p.client_id)?.name as string | undefined, conn: by.get(p.id as string) })).filter((r) => r.name).sort((a, b) => a.name!.localeCompare(b.name!));
+  })() : [];
+  const pinSection = pinOn ? (
+    <section className="card space-y-3">
+      <h2 className="font-bold text-navy">Pinterest</h2>
+      <p className="text-xs text-slate-500">Cada conta do Pinterest é conectada pelo login dela: antes de clicar em Conectar, entre no Pinterest do cliente neste navegador.</p>
+      <table className="w-full"><thead><tr><th className="th">Cliente</th><th className="th">Situação</th><th className="th" /></tr></thead>
+        <tbody>
+          {pinRows.length === 0 && <tr><td className="td text-slate-500" colSpan={3}>Nenhum cliente com Pinterest cadastrado.</td></tr>}
+          {pinRows.map((r) => (
+            <tr key={r.id}>
+              <td className="td font-medium">{r.name}</td>
+              <td className="td">{r.conn ? <span className="text-green-700">✔ conectado{r.conn.username ? ` (@${r.conn.username})` : ""}</span> : <span className="text-slate-500">não conectado</span>}</td>
+              <td className="td text-right"><a href={`/api/pinterest/conectar?conta=${r.id}`} className="btn btn-ghost !py-1 text-xs">{r.conn ? "Reconectar" : "Conectar"}</a></td>
+            </tr>
+          ))}
+        </tbody></table>
+    </section>
+  ) : null;
+  if (!metaConfigured()) return <div className="space-y-5">{head}<Flash ok={okParam(sp)} />{pinBox}{pinSection}{box("Meta: configure META_ACCESS_TOKEN na Vercel (token de usuário do sistema) e faça o redeploy.")}</div>;
   if (accRes.error) return <div className="space-y-5">{head}{box(accRes.error.message.includes("meta_id") ? "Rode no Supabase a migração 20261208000004_contas_meta.sql." : accRes.error.message, false)}</div>;
   if (pagesRes && !pagesRes.ok) return <div className="space-y-5">{head}{box(`A Meta recusou a consulta: ${pagesRes.error}`, false)}</div>;
   const pages = pagesRes && pagesRes.ok ? pagesRes.pages : [];
@@ -45,6 +75,8 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
     <div className="space-y-5">
       {head}
       <Flash ok={okParam(sp)} />
+      {pinBox}
+      {pinSection}
       <p className="text-xs text-slate-500">O token enxerga {pages.length} Página(s) e {igOpts.length} Instagram(s). Se uma conta de cliente não aparecer na lista, falta liberá-la ao usuário do sistema no Business Manager.</p>
       <form action={saveMetaLinks} className="card space-y-3 overflow-x-auto">
         <table className="w-full min-w-[640px]">

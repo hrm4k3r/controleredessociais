@@ -31,7 +31,7 @@ export default function MetaFill({ kind, start }: { kind: "week" | "month"; star
   return (
     <div className="space-y-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={go} disabled={pending} className="btn btn-accent">{pending ? "Buscando na Meta…" : "⬇ Buscar da Meta (Instagram e Facebook)"}</button>
+        <button type="button" onClick={go} disabled={pending} className="btn btn-accent">{pending ? "Buscando…" : "⬇ Buscar das redes (Meta e Pinterest)"}</button>
         <span className="text-xs text-slate-500">Preenche só os campos das contas ligadas, destacados em roxo. Nada é salvo até você clicar em Salvar. Seguidores = valor de agora.</span>
       </div>
       {msg && <p className={`text-sm font-medium ${msg.error ? "text-red-700" : "text-green-700"}`}>{msg.text}</p>}

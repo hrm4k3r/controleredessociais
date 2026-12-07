@@ -41,10 +41,10 @@ export default async function Cadastros({ searchParams }: { searchParams: Promis
 
       <section className="card flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold text-navy">Meta (Instagram e Facebook)</h2>
-          <p className="text-sm text-slate-600">Ligue cada conta ao Instagram/Página correspondente para buscar os números automaticamente nas métricas.</p>
+          <h2 className="font-bold text-navy">Busca automática (Meta e Pinterest)</h2>
+          <p className="text-sm text-slate-600">Ligue cada conta ao Instagram/Página (Meta) ou conecte o Pinterest para buscar os números nas métricas.</p>
         </div>
-        <Link href="/meta" className="btn">Ligar contas Meta</Link>
+        <Link href="/meta" className="btn">Ligar contas</Link>
       </section>
 
       <section className="card space-y-4">

@@ -46,6 +46,7 @@ Os pagamentos **não** vêm preenchidos: lance/confirme em *Financeiro*.
 | `EMAIL_MODE` | `live` envia de verdade; qualquer outro valor = **modo teste** (só registra no log) |
 | `CRON_SECRET`, `WEEKLY_EMAIL_CRON_ENABLED` | Envio automático de segunda (desligado por padrão) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Alertas de prazo por notificação push (gere com `npx web-push generate-vapid-keys`) |
+| `PINTEREST_APP_ID`, `PINTEREST_APP_SECRET` | Busca automática do Pinterest, veja [docs/pinterest-integracao.md](docs/pinterest-integracao.md) |
 | `META_ACCESS_TOKEN`, `META_APP_ID` | Busca automática de Instagram e Facebook, veja [docs/meta-integracao.md](docs/meta-integracao.md) |
 
 ## Integração com a Meta (Instagram e Facebook)

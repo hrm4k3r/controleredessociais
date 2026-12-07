@@ -6,6 +6,8 @@ import { requireModule } from "@/lib/access";
 import { isValidISO } from "@/lib/dates";
 import { isMonthISO } from "@/lib/monthly";
 import { metaConfigured } from "@/lib/meta";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { collectPinterest, pinterestConfigured, validToken } from "@/lib/pinterest";
 import { collectFacebook, collectInstagram, listMetaPages, metaWindow, type MetaField } from "@/lib/meta-collect";
 
 export type BuscaResult =
@@ -17,27 +19,60 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
   try {
     const sb = await createClient();
     await requireModule(sb, "social");
-    if (!metaConfigured()) return { ok: false, error: "A integração com a Meta não está configurada (META_ACCESS_TOKEN)." };
+    const useMeta = metaConfigured(), usePin = pinterestConfigured();
+    if (!useMeta && !usePin) return { ok: false, error: "Nenhuma integração configurada (META_ACCESS_TOKEN ou PINTEREST_APP_ID/SECRET)." };
     if (kind === "week" ? !isValidISO(start) : !isMonthISO(start)) return { ok: false, error: "Período inválido." };
-    const { data: accs, error } = await sb.from("accounts").select("client_id,network,meta_id,clients(name)").in("network", ["Instagram", "Facebook"]).not("meta_id", "is", null);
-    if (error) return { ok: false, error: error.message.includes("meta_id") ? "Rode a migração 20261208000004_contas_meta.sql no Supabase." : error.message };
-    if (!accs?.length) return { ok: false, error: "Nenhuma conta ligada à Meta ainda. Ligue em Cadastros → Ligar contas Meta." };
-    const pagesRes = await listMetaPages();
-    if (!pagesRes.ok) return { ok: false, error: `A Meta recusou a consulta: ${pagesRes.error}` };
-    const pageById = new Map(pagesRes.pages.map((p) => [p.id, p]));
     const win = metaWindow(kind, start);
     const values: Record<string, Partial<Record<MetaField, number>>> = {};
     const avisos: string[] = [];
-    await Promise.all(accs.map(async (a) => {
-      const cl = Array.isArray(a.clients) ? a.clients[0] : a.clients;
-      const label = `${(cl as { name?: string } | null)?.name ?? "Cliente"} · ${a.network}`;
-      const page = a.network === "Facebook" ? pageById.get(a.meta_id as string) : undefined;
-      if (a.network === "Facebook" && !page) { avisos.push(`${label}: Página não encontrada entre as liberadas ao token`); return; }
-      const r = a.network === "Instagram" ? await collectInstagram(a.meta_id as string, win) : await collectFacebook(page!, win, kind);
-      values[`${a.client_id}|${a.network}`] = r.values;
-      for (const n of r.notes) avisos.push(`${label}: ${n}`);
-    }));
-    return { ok: true, values, avisos: avisos.sort(), contas: accs.length };
+    let contas = 0;
+    const nameOf = (a: { clients?: unknown }) => { const cl = Array.isArray(a.clients) ? a.clients[0] : a.clients; return (cl as { name?: string } | null)?.name ?? "Cliente"; };
+    const jobs: Promise<void>[] = [];
+
+    if (useMeta) {
+      const { data: accs, error } = await sb.from("accounts").select("client_id,network,meta_id,clients(name)").in("network", ["Instagram", "Facebook"]).not("meta_id", "is", null);
+      if (error) return { ok: false, error: error.message.includes("meta_id") ? "Rode a migração 20261208000004_contas_meta.sql no Supabase." : error.message };
+      if (accs?.length) {
+        const pagesRes = await listMetaPages();
+        if (!pagesRes.ok) avisos.push(`Meta: a consulta foi recusada (${pagesRes.error})`);
+        else {
+          const pageById = new Map(pagesRes.pages.map((p) => [p.id, p]));
+          for (const a of accs) jobs.push((async () => {
+            contas++;
+            const label = `${nameOf(a)} · ${a.network}`;
+            const page = a.network === "Facebook" ? pageById.get(a.meta_id as string) : undefined;
+            if (a.network === "Facebook" && !page) { avisos.push(`${label}: Página não encontrada entre as liberadas ao token`); return; }
+            const r = a.network === "Instagram" ? await collectInstagram(a.meta_id as string, win) : await collectFacebook(page!, win, kind);
+            values[`${a.client_id}|${a.network}`] = r.values;
+            for (const n of r.notes) avisos.push(`${label}: ${n}`);
+          })());
+        }
+      }
+    }
+
+    if (usePin) {
+      const admin = createAdminClient();
+      const { data: pins } = await sb.from("accounts").select("id,client_id,network,clients(name)").eq("network", "Pinterest");
+      const ids = (pins ?? []).map((p) => p.id as string);
+      const { data: conns } = ids.length ? await admin.from("pinterest_connections").select("account_id,access_token,refresh_token,expires_at").in("account_id", ids) : { data: [] };
+      const byAcc = new Map((conns ?? []).map((c) => [c.account_id as string, c]));
+      for (const p of pins ?? []) {
+        const c = byAcc.get(p.id as string);
+        if (!c) continue;
+        jobs.push((async () => {
+          contas++;
+          const label = `${nameOf(p)} · Pinterest`;
+          const tk = await validToken(admin, c as { account_id: string; access_token: string; refresh_token: string | null; expires_at: string | null });
+          if (!tk.ok) { avisos.push(`${label}: ${tk.error}`); return; }
+          const r = await collectPinterest(tk.token, win);
+          values[`${p.client_id}|Pinterest`] = r.values;
+          for (const n of r.notes) avisos.push(`${label}: ${n}`);
+        })());
+      }
+    }
+    await Promise.all(jobs);
+    if (contas === 0) return { ok: false, error: "Nenhuma conta ligada ainda. Ligue em Cadastros → Ligar contas (Meta e Pinterest)." };
+    return { ok: true, values, avisos: avisos.sort(), contas };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Não foi possível buscar da Meta." };
   }
