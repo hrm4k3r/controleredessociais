@@ -45,6 +45,12 @@ Os pagamentos **não** vêm preenchidos: lance/confirme em *Financeiro*.
 | `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | Envio por e-mail (domínio verificado no Resend) |
 | `EMAIL_MODE` | `live` envia de verdade; qualquer outro valor = **modo teste** (só registra no log) |
 | `CRON_SECRET`, `WEEKLY_EMAIL_CRON_ENABLED` | Envio automático de segunda (desligado por padrão) |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Alertas de prazo por notificação push (gere com `npx web-push generate-vapid-keys`) |
+| `META_ACCESS_TOKEN`, `META_APP_ID` | Busca automática de Instagram e Facebook, veja [docs/meta-integracao.md](docs/meta-integracao.md) |
+
+## Integração com a Meta (Instagram e Facebook)
+
+Busca os números das redes da Meta nas métricas. Configuração e **passo a passo para adicionar contas novas**: [docs/meta-integracao.md](docs/meta-integracao.md).
 
 ## Sugestões com IA
 
