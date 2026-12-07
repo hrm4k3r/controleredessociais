@@ -12,7 +12,7 @@ export default function PushToggle() {
   useEffect(() => {
     if (!KEY || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setState("unsupported"); return; }
     if (Notification.permission === "denied") { setState("denied"); return; }
-    navigator.serviceWorker.register("/sw.js").then((r) => r.pushManager.getSubscription()).then((s) => setState(s ? "on" : "off")).catch(() => setState("unsupported"));
+    navigator.serviceWorker.register("/sw.js").then((r) => r.pushManager.getSubscription()).then((s) => { setState(s ? "on" : "off"); if (s) void saveSubscription(s.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }); }).catch(() => setState("unsupported"));
   }, []);
   if (!KEY || state === "loading") return null;
   if (state === "unsupported") return <span className="text-sm text-white/60" title="Alertas indisponíveis neste navegador. No iPhone, instale o app (Compartilhar → Adicionar à Tela de Início).">🔕</span>;
