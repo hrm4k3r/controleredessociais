@@ -80,6 +80,21 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
     });
   }
 
+  /** Botões ← / →: leva o cartão para o fim da coluna vizinha (alternativa ao arrastar em listas longas). */
+  function step(t: Task, dir: -1 | 1) {
+    const i = TASK_COLUMNS.findIndex((c) => c.id === t.status);
+    const target = TASK_COLUMNS[i + dir]?.id;
+    if (!target) return;
+    const position = positionAt(col(target).map((x) => x.position), col(target).length);
+    const snapshot = tasks;
+    setTasks(tasks.map((x) => (x.id === t.id ? { ...x, status: target, position } : x)));
+    setError(null); setNotice(null);
+    start(async () => {
+      const r = await moveTask(t.id, target, position);
+      if (!r.ok) { setTasks(snapshot); fail(r.error); } else applyPost(t.id, r.post);
+    });
+  }
+
   /** Inicia o Pomodoro no cartão; se ainda está em "A fazer", move para "Em andamento" (grava a hora de início). */
   function focusOn(t: Task) {
     if (activeId && activeId !== t.id && !window.confirm("Já existe um foco em andamento em outro cartão. Trocar? O ciclo atual não será contado.")) return;
@@ -107,7 +122,7 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">Arraste os cartões entre as colunas. Clique em um cartão para editar. Ao concluir, o cartão vira um post "Planejado" em Postagens.</p>
+        <p className="text-xs text-slate-500">Arraste os cartões entre as colunas ou use os botões ← e → do cartão. Clique em um cartão para editar. Ao concluir, o cartão vira um post "Planejado" em Postagens.</p>
         <button
           className="btn btn-ghost" disabled={busy}
           onClick={() => {
@@ -162,6 +177,7 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
                           {t.theme && <span className="badge bg-slate-100 text-slate-700">{t.theme}</span>}
                           {t.networks?.length > 0 && <span className="badge bg-slate-100 text-slate-700" title="Redes">{t.networks.join(", ")}</span>}
                           {t.notes && <span title="Tem anotações" aria-label="Tem anotações">📝</span>}
+                          {t.client_reply && <span title="Cliente respondeu" aria-label="Cliente respondeu">💬</span>}
                           {t.post_id && <Link href={`/postagens/${t.post_id}`} onClick={(e) => e.stopPropagation()} className="badge bg-blue-100 text-blue-800 hover:underline" draggable={false}>📌 Post planejado</Link>}
                         </div>
                         {(t.pomodoros ?? 0) > 0 && <div className="mt-2 text-xs text-slate-600" title="Ciclos de foco concluídos">🍅 {t.pomodoros} · {durationFocus(t.focus_minutes ?? 0)} de foco</div>}
@@ -177,6 +193,14 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
                           </div>
                         )}
                         {!t.started_at && t.finished_at && <div className="mt-2 text-xs text-slate-600" title="Hora de fim">■ {clock(t.finished_at, today)}</div>}
+                        <div className="mt-2 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+                          {TASK_COLUMNS.findIndex((x) => x.id === c.id) > 0
+                            ? <button type="button" draggable={false} disabled={busy} onClick={() => step(t, -1)} className="rounded-lg border border-line px-2 py-1 text-xs font-semibold text-slate-600 hover:border-accent hover:text-accent" title={`Mover para ${TASK_COLUMNS[TASK_COLUMNS.findIndex((x) => x.id === c.id) - 1].label}`}>← {TASK_COLUMNS[TASK_COLUMNS.findIndex((x) => x.id === c.id) - 1].label}</button>
+                            : <span />}
+                          {TASK_COLUMNS.findIndex((x) => x.id === c.id) < TASK_COLUMNS.length - 1
+                            ? <button type="button" draggable={false} disabled={busy} onClick={() => step(t, 1)} className="rounded-lg border border-line px-2 py-1 text-xs font-semibold text-slate-600 hover:border-accent hover:text-accent" title={`Mover para ${TASK_COLUMNS[TASK_COLUMNS.findIndex((x) => x.id === c.id) + 1].label}`}>{TASK_COLUMNS[TASK_COLUMNS.findIndex((x) => x.id === c.id) + 1].label} →</button>
+                            : <span />}
+                        </div>
                         {(t.created_by || t.completed_by) && (
                           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
                             {t.created_by && <Author name={names[t.created_by] ?? "Usuário"} label="Criado por" />}
@@ -283,7 +307,7 @@ function AddCard({ clients, defaultClientId, formats, themes, accountsByClient, 
   );
 }
 
-type Values = { title: string; client_id: string | null; status: TaskStatus; due_date: string | null; notes: string | null; format: string | null; theme: string | null; networks: string[]; started_at: string | null; finished_at: string | null };
+type Values = { title: string; client_id: string | null; status: TaskStatus; due_date: string | null; notes: string | null; format: string | null; theme: string | null; networks: string[]; started_at: string | null; finished_at: string | null; client_reply: string | null };
 
 function EditDialog({ task, clients, names, formats, themes, accountsByClient, onClose, onSave, onDelete }: {
   task: Task | null; clients: ClientOpt[]; names: Record<string, string>; formats: string[]; themes: string[]; accountsByClient: Record<string, string[]>; onClose: () => void;
@@ -321,6 +345,7 @@ function EditDialog({ task, clients, names, formats, themes, accountsByClient, o
               notes: String(f.get("notes") ?? "") || null,
               format: normalizeFormat(format, allowsMultiFormat(nets)), theme: String(f.get("theme") ?? "") || null, networks: nets,
               started_at: whenOf(f, "start"), finished_at: whenOf(f, "end"),
+              client_reply: String(f.get("client_reply") ?? "") || null,
             });
             setPending(false);
             if (msg) setErr(msg); else ref.current?.close();
@@ -368,6 +393,7 @@ function EditDialog({ task, clients, names, formats, themes, accountsByClient, o
             <p className="text-xs text-slate-500">Preenchidos sozinhos ao mover para Em andamento (início) e Em revisão (fim). Dá para ajustar aqui.</p>
           </div>
           <div><label className="label">Anotações</label><textarea name="notes" rows={4} defaultValue={task.notes ?? ""} className="input" placeholder="Briefing, referências, links…" /></div>
+          <div><label className="label">Resposta do cliente</label><textarea name="client_reply" rows={3} defaultValue={task.client_reply ?? ""} className="input" placeholder="Cole aqui o que o cliente respondeu à solicitação" /></div>
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
               type="button" className="btn btn-danger" disabled={pending}

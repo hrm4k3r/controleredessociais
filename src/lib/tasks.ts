@@ -16,6 +16,8 @@ export type Task = {
   started_at: string | null; finished_at: string | null;
   /** Pomodoros concluídos e minutos de foco acumulados neste cartão. */
   pomodoros?: number; focus_minutes?: number;
+  /** O que o cliente respondeu à solicitação (anotado abaixo das anotações). */
+  client_reply?: string | null;
 };
 
 /** Resultado da geração automática do post "Planejado" ao concluir um cartão. */

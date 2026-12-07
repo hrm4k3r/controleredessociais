@@ -6,7 +6,7 @@ import { addDays, isValidISO, todayISO, weekEnd, weekStart } from "@/lib/dates";
 import { isTaskStatus, type PostSync, type Task } from "@/lib/tasks";
 
 type R<T = object> = ({ ok: true } & T) | { ok: false; error: string };
-const COLS = "id,client_id,title,notes,status,due_date,week_start,position,post_id,created_by,completed_by,created_at,format,theme,networks,started_at,finished_at";
+const COLS = "id,client_id,title,notes,status,due_date,week_start,position,post_id,created_by,completed_by,created_at,format,theme,networks,started_at,finished_at,client_reply";
 
 /** Cartão concluído vira um post "Planejado" (uma vez só; quem posta e quando é definido depois, em Postagens). */
 async function syncPost(sb: SupabaseClient, id: string): Promise<PostSync> {
@@ -50,12 +50,13 @@ export async function createTask(input: { title: string; client_id: string | nul
   return { ok: true, task: { ...(data as Task), post_id: post.post_id }, post };
 }
 
-export async function updateTask(id: string, patch: { title: string; client_id: string | null; status: string; due_date: string | null; notes: string | null; format: string | null; theme: string | null; networks: string[]; started_at?: string | null; finished_at?: string | null; position?: number }): Promise<R<{ post: PostSync }>> {
+export async function updateTask(id: string, patch: { title: string; client_id: string | null; status: string; due_date: string | null; notes: string | null; format: string | null; theme: string | null; networks: string[]; started_at?: string | null; finished_at?: string | null; position?: number; client_reply?: string | null }): Promise<R<{ post: PostSync }>> {
   const title = clean(patch.title);
   if (!title) return { ok: false, error: "Informe o título." };
   if (!isTaskStatus(patch.status)) return { ok: false, error: "Status inválido." };
   const sb = await createClient();
   const row: Record<string, unknown> = { title, client_id: clean(patch.client_id), status: patch.status, due_date: optDate(patch.due_date), notes: clean(patch.notes), format: clean(patch.format), theme: clean(patch.theme), networks: cleanNets(patch.networks) };
+  if (patch.client_reply !== undefined) row.client_reply = clean(patch.client_reply);
   if (patch.position != null) row.position = patch.position;
   if (patch.started_at !== undefined) row.started_at = patch.started_at;
   if (patch.finished_at !== undefined) row.finished_at = patch.finished_at;
