@@ -18,14 +18,3 @@ export async function sendPush(sb: SupabaseClient, subs: { endpoint: string; p25
   if (dead.length) await sb.from("push_subscriptions").delete().in("endpoint", dead);
   return ok;
 }
-
-/** Texto do alerta de prazo: "2 atrasadas, 1 vence hoje". */
-export function alertText(tasks: { title: string; due_date: string }[], today: string, addDays: (iso: string, n: number) => string): { title: string; body: string } | null {
-  const late = tasks.filter((t) => t.due_date < today);
-  const now = tasks.filter((t) => t.due_date === today);
-  const next = tasks.filter((t) => t.due_date === addDays(today, 1));
-  const parts = [late.length && `${late.length} atrasada${late.length > 1 ? "s" : ""}`, now.length && `${now.length} vence${now.length > 1 ? "m" : ""} hoje`, next.length && `${next.length} vence${next.length > 1 ? "m" : ""} amanhã`].filter(Boolean);
-  if (!parts.length) return null;
-  const top = [...late, ...now, ...next].slice(0, 3).map((t) => `• ${t.title}`).join("\n");
-  return { title: `Tarefas: ${parts.join(", ")}`, body: top };
-}

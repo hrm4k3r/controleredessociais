@@ -489,7 +489,7 @@ describe("link do material", () => {
 
 import { urgencyOf, byDue } from "./tasks";
 import { addDays as addD } from "./dates";
-import { alertText } from "./push";
+import { digest, bucketOf, userModules } from "./alerts";
 describe("urgência dos prazos", () => {
   const t = "2026-12-10";
   it("classifica por data", () => {
@@ -505,9 +505,23 @@ describe("urgência dos prazos", () => {
     const l = [{ due_date: null, position: 1 }, { due_date: "2026-12-12", position: 2 }, { due_date: "2026-12-11", position: 3 }].sort(byDue);
     expect(l.map((x) => x.due_date)).toEqual(["2026-12-11", "2026-12-12", null]);
   });
-  it("monta o texto do alerta", () => {
-    const m = alertText([{ title: "A", due_date: "2026-12-08" }, { title: "B", due_date: "2026-12-10" }, { title: "C", due_date: "2026-12-11" }], "2026-12-10", addD);
-    expect(m?.title).toBe("Tarefas: 1 atrasada, 1 vence hoje, 1 vence amanhã");
-    expect(alertText([], "2026-12-10", addD)).toBeNull();
+  it("monta o aviso de prazos de vários módulos", () => {
+    const it = (module: "social" | "dev" | "financeiro", label: string, title: string, due: string) => ({ org: "o", module, label, title, due });
+    const m = digest([it("social", "Tarefa", "A", "2026-12-08"), it("dev", "Marco", "B", "2026-12-10"), it("financeiro", "Pagar", "C", "2026-12-11"), it("social", "Tarefa", "longe", "2026-12-20")], "2026-12-10");
+    expect(m?.title).toBe("Prazos: 1 atrasado, 1 vence hoje, 1 vence em até 2 dias");
+    expect(m?.body).toContain("• Tarefa: A (08/12)");
+    expect(m?.body).not.toContain("longe");
+    expect(m?.url).toBe("/modulos");
+    expect(digest([it("dev", "Marco", "B", "2026-12-10")], "2026-12-10")?.url).toBe("/dev");
+    expect(digest([], "2026-12-10")).toBeNull();
+  });
+  it("janela dos alertas ignora o muito antigo e o distante", () => {
+    expect(bucketOf("2026-09-01", "2026-12-10")).toBeNull();
+    expect(bucketOf("2026-12-13", "2026-12-10")).toBeNull();
+    expect(bucketOf("2026-12-12", "2026-12-10")).toBe("soon");
+  });
+  it("financeiro só para dono/administrador", () => {
+    expect(userModules("colaborador", null, ["social", "financeiro"])).toEqual(["social"]);
+    expect(userModules("admin", null, ["social", "financeiro"])).toEqual(["social", "financeiro"]);
   });
 });

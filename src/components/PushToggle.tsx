@@ -15,8 +15,8 @@ export default function PushToggle() {
     navigator.serviceWorker.register("/sw.js").then((r) => r.pushManager.getSubscription()).then((s) => setState(s ? "on" : "off")).catch(() => setState("unsupported"));
   }, []);
   if (!KEY || state === "loading") return null;
-  if (state === "unsupported") return <span className="text-xs text-slate-500" title="No iPhone, instale o app (Compartilhar → Adicionar à Tela de Início) para receber alertas.">🔕 Alertas indisponíveis neste navegador</span>;
-  if (state === "denied") return <span className="text-xs text-slate-500">🔕 Notificações bloqueadas no navegador (libere nas permissões do site)</span>;
+  if (state === "unsupported") return <span className="text-sm text-white/60" title="Alertas indisponíveis neste navegador. No iPhone, instale o app (Compartilhar → Adicionar à Tela de Início).">🔕</span>;
+  if (state === "denied") return <span className="text-sm text-white/60" title="Notificações bloqueadas no navegador: libere nas permissões do site.">🔕 Bloqueado</span>;
   async function toggle() {
     setMsg(null);
     try {
@@ -37,8 +37,8 @@ export default function PushToggle() {
   }
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" onClick={toggle} className="btn btn-ghost !py-1 text-xs">{state === "on" ? "🔔 Alertas de prazo ligados (desligar)" : "🔔 Ativar alertas de prazo"}</button>
-      {msg && <span className="text-xs text-red-700">{msg}</span>}
+      <button type="button" onClick={toggle} className="whitespace-nowrap rounded-lg border border-white/20 px-3 py-1.5 text-sm text-white/90 hover:bg-surface/10" title={state === "on" ? "Alertas de prazo ligados neste aparelho. Clique para desligar." : "Receber alertas de prazos atrasados ou vencendo"}>{state === "on" ? "🔔 Alertas ligados" : "🔔 Ativar alertas"}</button>
+      {msg && <span className="text-xs text-red-300">{msg}</span>}
     </span>
   );
 }

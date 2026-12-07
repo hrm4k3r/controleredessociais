@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import DateInput from "@/components/DateInput";
 import { addDays, fmtDiaMes, spParts, spToISO, todayISO } from "@/lib/dates";
-import PushToggle from "@/components/PushToggle";
 import Link from "next/link";
 import Author from "@/components/Author";
 import FormatPicker from "@/components/FormatPicker";
@@ -124,7 +123,6 @@ export default function Kanban({ week, initial, clients, nextWeekHref, defaultCl
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <PushToggle />
         <p className="flex flex-wrap items-center gap-x-3 text-xs text-slate-500">
           <span className="font-semibold">Prazo:</span>
           {(["late", "soon", "ok"] as const).map((u) => <span key={u} className="inline-flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: URG[u].bar }} />{URG[u].label}</span>)}
