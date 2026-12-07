@@ -23,7 +23,7 @@ export const COLLECT_HINTS: Record<string, NetworkHint> = {
       followers: "Aba Público → Seguidores (total atual).",
       views: "Aba Desempenho → cartão Visualizações.",
       reach: "Aba Desempenho → cartão Visualizadores (o antigo alcance).",
-      interactions: "Aba Desempenho → Interações por tipo de conteúdo, filtro Tudo.",
+      interactions: "Aba Desempenho → Interações por tipo de conteúdo, filtro Tudo: somar Posts + Reels + Stories (+ ao vivo). Cuidado: o gráfico logo acima, \"Visualizações por tipo de conteúdo\", tem o mesmo desenho, mas não é este.",
       clicks: "Aba Desempenho → Atividade do perfil: Visitas ao perfil + Toques no link da bio (somar os dois).",
     },
   },
