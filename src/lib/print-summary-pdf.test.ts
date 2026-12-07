@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { buildSummaryPdf } from "./print-summary-pdf";
 import type { PrintPage } from "./impressos";
 
-const base = { job_id: "j", advertiser: null, value: null, assignee_id: null, due_date: null, notes: null, position: 0, created_by: null, approved_by: null };
+const base = { job_id: "j", advertiser: null, value: null, assignee_id: null, due_date: null, notes: null, position: 0, created_by: null, approved_by: null, material_url: null };
 const pages: PrintPage[] = [
   { ...base, id: "1", kind: "anuncio", title: "Mecânica MM", size: "1", page_number: 5, status: "aprovado", value: 1500 },
   { ...base, id: "2", kind: "anuncio", title: "Rei do Consórcio", size: "1/2", page_number: 6, status: "aguardando_material", notes: "Aguardando logotipo em vetor e o texto do anúncio. Cliente prometeu enviar até sexta-feira." },

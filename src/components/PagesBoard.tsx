@@ -35,6 +35,7 @@ function PageForm({ jobId, people, initial, today, compact }: { jobId: string; p
         <div><label className="label">Situação</label><select name="status" defaultValue={initial?.status ?? "para_fazer"} className="input">{PAGE_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></div>
         <div className={compact ? "" : "sm:col-span-3"}><label className="label">Observações</label>{compact ? <textarea name="notes" rows={2} defaultValue={initial?.notes ?? ""} className="input" placeholder="Material recebido, pedidos do cliente…" /> : <input name="notes" defaultValue={initial?.notes ?? ""} className="input" placeholder="Material recebido, cores, pedidos do cliente…" />}</div>
       </div>
+      <div><label className="label">Link do material (Drive etc.)</label><input name="material_url" defaultValue={initial?.material_url ?? ""} className="input" placeholder="Cole o link da pasta ou do arquivo" /></div>
       <SubmitButton className="btn btn-accent">{initial ? "Salvar página" : "Adicionar página"}</SubmitButton>
     </form>
     </div>
@@ -88,6 +89,7 @@ export default function PagesBoard({ jobId, pages, capacity, people, names }: { 
                     <div className="text-xs text-slate-500">{sizeLabel(p.size)}{p.advertiser ? ` · ${p.advertiser}` : ""}{p.value != null ? ` · ${brl(p.value)}` : ""}</div>
                     {(p.due_date || p.assignee_id) && <div className="text-xs text-slate-500">{p.due_date ? `Prazo ${fmtData(p.due_date)}` : ""}{p.due_date && p.assignee_id ? " · " : ""}{p.assignee_id ? names[p.assignee_id] ?? "Responsável" : ""}</div>}
                     {p.notes && <p className="text-xs text-slate-600">{p.notes}</p>}
+                    {p.material_url && <a href={p.material_url} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-semibold text-accent underline">📎 Abrir material</a>}
                     {p.status === "aprovado" && p.approved_by && <div className="text-xs text-slate-500"><span className="inline-flex items-center gap-1">Aprovada por <Author name={names[p.approved_by] ?? "Usuário"} /></span></div>}
                     <div className="flex flex-wrap items-center gap-1">
                       <form action={setPageStatus} className="flex items-center gap-1">

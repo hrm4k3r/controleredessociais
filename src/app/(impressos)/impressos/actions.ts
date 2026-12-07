@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireModule } from "@/lib/access";
 import { isValidISO } from "@/lib/dates";
-import { defaultSteps, isPageKind, isPageSize, isPageStatus, isPrintKind, isPrintStatus, isProofResult, nextStatus, parseMoney } from "@/lib/impressos";
+import { defaultSteps, isPageKind, isPageSize, isPageStatus, isPrintKind, isPrintStatus, isProofResult, cleanUrl, nextStatus, parseMoney } from "@/lib/impressos";
 
 type SB = Awaited<ReturnType<typeof createClient>>;
 const txt = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? "").trim(); return v === "" ? null : v; };
@@ -53,7 +53,7 @@ export async function saveJob(fd: FormData) {
     quantity: int(txt(fd, "quantity")), pages: int(txt(fd, "pages")),
     size: txt(fd, "size"), paper: txt(fd, "paper"), colors: txt(fd, "colors"), finish: txt(fd, "finish"), supplier: txt(fd, "supplier"),
     cost: parseMoney(String(fd.get("cost") ?? "")), price: parseMoney(String(fd.get("price") ?? "")),
-    due_date: date(txt(fd, "due_date")), notes: txt(fd, "notes"),
+    due_date: date(txt(fd, "due_date")), notes: txt(fd, "notes"), material_url: cleanUrl(txt(fd, "material_url")),
   };
   let jid = id;
   if (id) {
@@ -164,7 +164,7 @@ export async function savePage(fd: FormData) {
   if (!isPageKind(kind) || !isPageSize(size) || !isPageStatus(status)) redirect(jobUrl(job_id, "erro=dados#paginas"));
   const row = {
     title, kind, size, status, advertiser: txt(fd, "advertiser"), page_number: int(txt(fd, "page_number")),
-    value: parseMoney(String(fd.get("value") ?? "")), assignee_id: txt(fd, "assignee_id"), due_date: date(txt(fd, "due_date")), notes: txt(fd, "notes"),
+    value: parseMoney(String(fd.get("value") ?? "")), assignee_id: txt(fd, "assignee_id"), due_date: date(txt(fd, "due_date")), notes: txt(fd, "notes"), material_url: cleanUrl(txt(fd, "material_url")),
   };
   if (id) {
     const { error } = await sb.from("print_pages").update(row).eq("id", id);

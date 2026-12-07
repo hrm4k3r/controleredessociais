@@ -476,3 +476,13 @@ describe("mensagem pronta para o cliente", () => {
     expect(r.tarefas[1].notas).toBe("ok");
   });
 });
+
+import { cleanUrl } from "./impressos";
+describe("link do material", () => {
+  it("normaliza e rejeita o que não é http/https", () => {
+    expect(cleanUrl("drive.google.com/x")).toBe("https://drive.google.com/x");
+    expect(cleanUrl(" https://a.com/b ")).toBe("https://a.com/b");
+    expect(cleanUrl("javascript:alert(1)")).toBeNull();
+    expect(cleanUrl("")).toBeNull();
+  });
+});

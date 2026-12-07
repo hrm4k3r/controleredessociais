@@ -125,9 +125,17 @@ export const sizeLabel = (id: string) => PAGE_SIZES.find((s) => s.id === id)?.la
 export type PrintPage = {
   id: string; job_id: string; kind: string; title: string; advertiser: string | null; size: string; page_number: number | null;
   status: string; value: number | null; assignee_id: string | null; due_date: string | null; notes: string | null; position: number;
-  created_by: string | null; approved_by: string | null;
+  created_by: string | null; approved_by: string | null; material_url: string | null;
 };
-export const PAGE_COLS = "id,job_id,kind,title,advertiser,size,page_number,status,value,assignee_id,due_date,notes,position,created_by,approved_by";
+export const PAGE_COLS = "id,job_id,kind,title,advertiser,size,page_number,status,value,assignee_id,due_date,notes,position,created_by,approved_by,material_url";
+
+/** Normaliza o link do material: aceita sem "https://"; só http/https; vazio ou inválido → null. */
+export function cleanUrl(v: string | null | undefined): string | null {
+  const t = (v ?? "").trim();
+  if (!t) return null;
+  const u = /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`;
+  try { const x = new URL(u); return x.protocol === "http:" || x.protocol === "https:" ? x.toString() : null; } catch { return null; }
+}
 
 /** Resumo das páginas: aprovadas, páginas ocupadas (soma das frações) e valor dos contratos. */
 export function pagesSummary(pages: Pick<PrintPage, "status" | "size" | "value" | "kind">[], capacity: number | null) {
