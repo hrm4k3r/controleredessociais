@@ -44,6 +44,7 @@ export function buildPrompt(report: MonthlyReport, deliveries: Deliveries | null
 Regras:
 - Responda em português do Brasil, direto e prático, sem jargão desnecessário; não invente números que não estejam nos dados.
 - Baseie-se nos resultados (o que subiu, o que caiu, que formato/rede performou) e nas datas importantes do mês seguinte.
+- As datas importantes são só uma lista geral do Brasil: use apenas as que fazem sentido para o tipo de negócio do cliente e ignore as demais (por exemplo, um ferro-velho ou comércio B2B não precisa de conteúdo de Natal, Dia dos Namorados etc.). Se o negócio do cliente for informado, ele manda; se não for, deduza pelo nome e pelos dados e não force datas comemorativas.
 - Respeite a capacidade: a meta é de ${weeklyGoal} posts por semana. Proponha, no máximo, essa quantidade de posts por semana no mês seguinte.
 - Use somente estes formatos: ${DEFAULT_FORMATS.join(", ")}. Temas sugeridos: ${DEFAULT_THEMES.join(", ")}.
 - Use somente estas redes nos posts: ${networks.join(", ")}.

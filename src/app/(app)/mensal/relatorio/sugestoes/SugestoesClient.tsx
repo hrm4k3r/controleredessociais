@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { gerar, lerResposta, criar, type CriarResult, type GerarState } from "./actions";
 import { fmtData } from "@/lib/dates";
@@ -8,20 +8,28 @@ export default function SugestoesClient({ clientId, month, pedido, hasKey }: { c
   const [gen, runGen, genPending] = useActionState<GerarState, FormData>(gerar, null);
   const [rd, runRead, readPending] = useActionState<GerarState, FormData>(lerResposta, null);
   const [copied, setCopied] = useState(false);
+  const [negocio, setNegocio] = useState("");
+  const key = `negocio:${clientId}`;
+  useEffect(() => { try { setNegocio(localStorage.getItem(key) ?? ""); } catch {} }, [key]);
+  const onNegocio = (v: string) => { setNegocio(v); try { localStorage.setItem(key, v); } catch {} };
+  const full = negocio.trim() ? `SOBRE O NEGÓCIO DO CLIENTE (leve isto em conta acima das datas comemorativas): ${negocio.trim()}\n\n${pedido}` : pedido;
   const state = rd?.ok || !gen ? rd ?? gen : gen; // mostra o resultado mais recente disponível
   const copy = async () => {
-    try { await navigator.clipboard.writeText(pedido); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch { setCopied(false); }
+    try { await navigator.clipboard.writeText(full); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch { setCopied(false); }
   };
   return (
     <div className="space-y-5">
       <div className="card space-y-3">
         <h2 className="font-bold text-navy">1. Copie o pedido e cole no Claude</h2>
         <p className="text-sm text-slate-600">O pedido já leva os números do mês, as publicações e as datas importantes do mês seguinte. Abra uma conversa nova em <b>claude.ai</b>, cole e envie.</p>
+        <label className="block text-sm"><span className="font-medium text-navy">Sobre o negócio do cliente (opcional, fica salvo neste navegador)</span>
+          <textarea value={negocio} onChange={(e) => onNegocio(e.target.value)} rows={2} placeholder="Ex.: loja de ferro-velho e sucata; público: empresas e construtores; não faz sentido focar em Natal, Dia das Mães etc." className="input mt-1" />
+        </label>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-accent" onClick={copy}>{copied ? "Copiado ✔" : "Copiar pedido"}</button>
           <a className="btn btn-ghost" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Abrir o Claude</a>
         </div>
-        <details className="text-sm"><summary className="cursor-pointer text-accent">Ver o pedido</summary><textarea readOnly value={pedido} rows={10} className="input mt-2 font-mono text-xs" /></details>
+        <details className="text-sm"><summary className="cursor-pointer text-accent">Ver o pedido</summary><textarea readOnly value={full} rows={10} className="input mt-2 font-mono text-xs" /></details>
       </div>
       <form action={runRead} className="card space-y-3">
         <h2 className="font-bold text-navy">2. Cole a resposta do Claude aqui</h2>
