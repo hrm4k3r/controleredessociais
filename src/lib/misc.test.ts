@@ -525,3 +525,19 @@ describe("urgência dos prazos", () => {
     expect(userModules("admin", null, ["social", "financeiro"])).toEqual(["social", "financeiro"]);
   });
 });
+
+import { metaWindow } from "./meta-collect";
+describe("janela da Meta", () => {
+  it("semana: 7 dias, de segunda a domingo (São Paulo)", () => {
+    const w = metaWindow("week", "2026-11-16");
+    expect(w.days).toBe(7);
+    expect(w.end).toBe("2026-11-22");
+    expect(w.until - w.since).toBe(7 * 86400);
+    expect(new Date(w.since * 1000).toISOString()).toBe("2026-11-16T03:00:00.000Z");
+  });
+  it("mês: do dia 1 ao último dia", () => {
+    expect(metaWindow("month", "2026-11-01").days).toBe(30);
+    expect(metaWindow("month", "2026-12-01").days).toBe(31);
+    expect(metaWindow("month", "2026-02-01").end).toBe("2026-02-28");
+  });
+});

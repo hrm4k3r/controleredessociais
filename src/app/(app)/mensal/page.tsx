@@ -11,6 +11,7 @@ import { spParts, todayISO } from "@/lib/dates";
 import { one, ok as okParam } from "@/lib/params";
 import { addMonths, CLOSING_DAY, closableMonth, fmtMes, isMonthISO, monthStart } from "@/lib/monthly";
 import { loadMonthly } from "@/lib/monthly-data";
+import MetaFill from "@/components/MetaFill";
 import { saveMonthly } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export default async function Fechamento({ searchParams }: { searchParams: Promi
 
       <form action={saveMonthly} className="space-y-5">
         <input type="hidden" name="month" value={month} />
+        <MetaFill kind="month" start={month} />
         {d.clients.map((c) => {
           const nets = d.accounts.filter((a) => a.client_id === c.id).map((a) => a.network);
           const note = d.notes.find((n) => n.client_id === c.id && n.month === month);

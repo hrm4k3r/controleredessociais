@@ -39,6 +39,14 @@ export default async function Cadastros({ searchParams }: { searchParams: Promis
         <Link href="/clientes" className="btn">Gerenciar clientes</Link>
       </section>
 
+      <section className="card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-bold text-navy">Meta (Instagram e Facebook)</h2>
+          <p className="text-sm text-slate-600">Ligue cada conta ao Instagram/Página correspondente para buscar os números automaticamente nas métricas.</p>
+        </div>
+        <Link href="/meta" className="btn">Ligar contas Meta</Link>
+      </section>
+
       <section className="card space-y-4">
         <h2 className="font-bold text-navy">Contas (redes) de cada cliente</h2>
         {(clients ?? []).map((c) => {

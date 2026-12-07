@@ -9,6 +9,7 @@ import { networkRows, previousMetric } from "@/lib/aggregate";
 import { goalPct } from "@/lib/calc";
 import { Flash, WeekBar, delta, deltaColor, deltaInt, pct } from "@/components/ui";
 import CollectedAt from "@/components/CollectedAt";
+import MetaFill from "@/components/MetaFill";
 import { saveMetrics } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
       <WeekBar path="/metricas" week={week} />
       <form action={saveMetrics} className="space-y-5">
         <input type="hidden" name="week" value={week} />
+        <MetaFill kind="week" start={week} />
         {ds.clients.map((c) => {
           const rows = networkRows(ds, c.id, week).filter((r) => !r.monthly); // redes de dado mensal ficam no fechamento mensal
           return (
