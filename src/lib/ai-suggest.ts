@@ -82,18 +82,18 @@ export function sanitize(raw: unknown, ctx: { next: string; networks: string[]; 
   const r = (raw ?? {}) as Record<string, unknown>;
   const from = ctx.next, to = monthEnd(ctx.next);
   const inMonth = (d: unknown): d is string => typeof d === "string" && isValidISO(d) && d >= from && d <= to;
-  const analise = (Array.isArray(r.analise) ? r.analise : []).map((x) => str(x, 400)).filter(Boolean).slice(0, 8);
+  const analise = (Array.isArray(r.analise) ? r.analise : []).map((x) => str(x, 1500)).filter(Boolean).slice(0, 8);
   const tarefas = (Array.isArray(r.tarefas) ? r.tarefas : []).map((t) => {
     const o = t as Record<string, unknown>;
     const prazo = typeof o.prazo === "string" && isValidISO(o.prazo) && o.prazo >= addDays(from, -10) && o.prazo <= to ? o.prazo : null;
-    return { titulo: str(o.titulo, 140), notas: str(o.notas, 500), prazo };
+    return { titulo: str(o.titulo, 140), notas: str(o.notas, 1000), prazo };
   }).filter((t) => t.titulo).slice(0, 12);
   const maxPosts = Math.max(1, Math.ceil(ctx.weeklyGoal * 5));
   const posts = (Array.isArray(r.posts) ? r.posts : []).map((p) => {
     const o = p as Record<string, unknown>;
     const formato = DEFAULT_FORMATS.find((f) => f.toLowerCase() === str(o.formato, 40).toLowerCase()) ?? "Outro";
     const redes = (Array.isArray(o.redes) ? o.redes : []).map((x) => str(x, 40)).filter((x) => ctx.networks.includes(x));
-    return { data: inMonth(o.data) ? o.data : "", formato, tema: str(o.tema, 60), redes, resumo: str(o.resumo, 200), notas: str(o.notas, 400) };
+    return { data: inMonth(o.data) ? o.data : "", formato, tema: str(o.tema, 60), redes, resumo: str(o.resumo, 400), notas: str(o.notas, 800) };
   }).filter((p) => p.data && p.resumo).sort((a, b) => a.data.localeCompare(b.data)).slice(0, maxPosts);
   return { analise, tarefas, posts };
 }
