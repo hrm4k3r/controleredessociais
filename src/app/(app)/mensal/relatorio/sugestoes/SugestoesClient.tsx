@@ -71,7 +71,7 @@ function Result({ clientId, s }: { clientId: string; s: NonNullable<Extract<Gera
         {s.tarefas.map((x, i) => (
           <label key={i} className="flex items-start gap-3 rounded-lg border border-line p-3 text-sm">
             <input type="checkbox" className="mt-1 h-4 w-4" checked={t[i]} onChange={() => toggle(t, setT, i)} />
-            <span><b>{x.titulo}</b>{x.prazo && <span className="ml-2 text-xs text-slate-500">prazo {fmtData(x.prazo)}</span>}<br /><span className="text-slate-600">{x.notas}</span></span>
+            <span><b>{x.titulo}</b>{x.prazo && <span className="ml-2 text-xs text-slate-500">prazo {fmtData(x.prazo)}</span>}<br /><span className="whitespace-pre-line text-slate-600">{x.notas}</span></span>
           </label>
         ))}
       </div>

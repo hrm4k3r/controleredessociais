@@ -49,6 +49,7 @@ Regras:
 - Use somente estes formatos: ${DEFAULT_FORMATS.join(", ")}. Temas sugeridos: ${DEFAULT_THEMES.join(", ")}.
 - Use somente estas redes nos posts: ${networks.join(", ")}.
 - Datas no formato AAAA-MM-DD, todas dentro de ${fmtMes(next)}. Tarefas podem ter prazo até o fim do mês seguinte.
+- Quando uma tarefa depender do cliente (pedir material, aprovação, informação), preencha "mensagem_cliente" com a mensagem pronta para enviar a ele no WhatsApp: educada, direta, começando com saudação, com o que precisamos e por quê. Nas demais tarefas, deixe "mensagem_cliente" como "".
 - Tarefas são trabalho da equipe (criar roteiro, gravar, pedir material ao cliente, ajustar perfil, coletar números...). Posts são conteúdos a publicar. Não duplique: um post não precisa de tarefa própria.
 - Seja honesto quando os dados forem poucos (por exemplo, primeiro mês ou números zerados) e diga isso na análise.`;
   const user = `${describeMonth(report, deliveries, weeklyGoal)}
@@ -68,7 +69,7 @@ export const TOOL = {
     type: "object",
     properties: {
       analise: { type: "array", items: { type: "string" }, description: "3 a 6 pontos curtos: o que funcionou, o que preocupa, o que fazer." },
-      tarefas: { type: "array", items: { type: "object", properties: { titulo: { type: "string" }, notas: { type: "string" }, prazo: { type: "string", description: "AAAA-MM-DD" } }, required: ["titulo", "notas", "prazo"] } },
+      tarefas: { type: "array", items: { type: "object", properties: { titulo: { type: "string" }, notas: { type: "string" }, mensagem_cliente: { type: "string", description: "Só se a tarefa depende do cliente: mensagem pronta para enviar a ele (saudação, pedido claro, motivo). Vazio nas demais." }, prazo: { type: "string", description: "AAAA-MM-DD" } }, required: ["titulo", "notas", "prazo"] } },
       posts: { type: "array", items: { type: "object", properties: { data: { type: "string", description: "AAAA-MM-DD" }, formato: { type: "string" }, tema: { type: "string" }, redes: { type: "array", items: { type: "string" } }, resumo: { type: "string", description: "Ideia do post em uma frase." }, notas: { type: "string", description: "Por que este post (dado ou data que justifica)." } }, required: ["data", "formato", "tema", "redes", "resumo", "notas"] } },
     },
     required: ["analise", "tarefas", "posts"],
@@ -86,7 +87,9 @@ export function sanitize(raw: unknown, ctx: { next: string; networks: string[]; 
   const tarefas = (Array.isArray(r.tarefas) ? r.tarefas : []).map((t) => {
     const o = t as Record<string, unknown>;
     const prazo = typeof o.prazo === "string" && isValidISO(o.prazo) && o.prazo >= addDays(from, -10) && o.prazo <= to ? o.prazo : null;
-    return { titulo: str(o.titulo, 140), notas: str(o.notas, 1000), prazo };
+    const msg = str(o.mensagem_cliente, 1200);
+    const notas = [str(o.notas, 1000), msg && `Enviar ao cliente: ${msg}`].filter(Boolean).join("\n\n");
+    return { titulo: str(o.titulo, 140), notas, prazo };
   }).filter((t) => t.titulo).slice(0, 12);
   const maxPosts = Math.max(1, Math.ceil(ctx.weeklyGoal * 5));
   const posts = (Array.isArray(r.posts) ? r.posts : []).map((p) => {
@@ -122,7 +125,7 @@ export async function gerarPlano(report: MonthlyReport, deliveries: Deliveries |
 /** Pedido completo para colar numa conversa com a IA (sem API): instruções + dados + formato JSON da resposta. */
 export function buildManualPrompt(report: MonthlyReport, deliveries: Deliveries | null, weeklyGoal: number, networks: string[]): { text: string; next: string } {
   const { system, user, next } = buildPrompt(report, deliveries, weeklyGoal, networks);
-  const exemplo = { analise: ["ponto 1", "ponto 2"], tarefas: [{ titulo: "…", notas: "…", prazo: `${next.slice(0, 7)}-10` }], posts: [{ data: `${next.slice(0, 7)}-12`, formato: DEFAULT_FORMATS[0], tema: DEFAULT_THEMES[0], redes: [networks[0] ?? "Instagram"], resumo: "ideia do post em uma frase", notas: "por que este post" }] };
+  const exemplo = { analise: ["ponto 1", "ponto 2"], tarefas: [{ titulo: "…", notas: "…", mensagem_cliente: "mensagem pronta para o cliente, ou vazio se a tarefa é só da equipe", prazo: `${next.slice(0, 7)}-10` }], posts: [{ data: `${next.slice(0, 7)}-12`, formato: DEFAULT_FORMATS[0], tema: DEFAULT_THEMES[0], redes: [networks[0] ?? "Instagram"], resumo: "ideia do post em uma frase", notas: "por que este post" }] };
   const text = `${system}
 
 ${user.replace('Gere a análise e o plano chamando a ferramenta "plano_do_mes".', "Gere a análise e o plano.")}

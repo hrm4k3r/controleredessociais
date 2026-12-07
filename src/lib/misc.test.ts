@@ -468,3 +468,11 @@ describe("resposta colada da IA", () => {
     expect(() => parseResposta('{"analise":[],"tarefas":[],"posts":[]}', ctx)).toThrow(/não trouxe/);
   });
 });
+
+describe("mensagem pronta para o cliente", () => {
+  it("junta a mensagem às notas da tarefa", () => {
+    const r = sanitize({ analise: [], tarefas: [{ titulo: "Pedir fotos", notas: "Sem fotos os posts param.", mensagem_cliente: "Bom dia! Pode enviar as fotos?", prazo: "2027-01-05" }, { titulo: "Só equipe", notas: "ok", mensagem_cliente: "" }], posts: [] }, { next: "2027-01-01", networks: [], weeklyGoal: 2 });
+    expect(r.tarefas[0].notas).toBe("Sem fotos os posts param.\n\nEnviar ao cliente: Bom dia! Pode enviar as fotos?");
+    expect(r.tarefas[1].notas).toBe("ok");
+  });
+});
