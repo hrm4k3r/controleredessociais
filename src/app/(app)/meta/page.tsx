@@ -9,6 +9,7 @@ import { metaConfigured } from "@/lib/meta";
 import { listMetaPages } from "@/lib/meta-collect";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pinterestConfigured } from "@/lib/pinterest";
+import { youtubeConfigured } from "@/lib/youtube";
 import { saveMetaLinks } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -30,8 +31,8 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
   const head = (
     <div>
       <Link href="/cadastros" className="text-sm text-accent underline">← Cadastros</Link>
-      <h1 className="page-title">Ligar contas (Meta e Pinterest)</h1>
-      <p className="text-sm text-slate-600">Ligue cada conta do cliente ao Instagram/Página (Meta) ou conecte o Pinterest dela. Depois disso, o botão “Buscar das redes” preenche os números.</p>
+      <h1 className="page-title">Ligar contas (Meta, Pinterest e YouTube)</h1>
+      <p className="text-sm text-slate-600">Ligue cada conta do cliente ao Instagram/Página (Meta) ou conecte o Pinterest e o YouTube dela. Depois disso, o botão “Buscar das redes” preenche os números.</p>
     </div>
   );
   const pinOn = pinterestConfigured();
@@ -62,7 +63,35 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
         </tbody></table>
     </section>
   ) : null;
-  if (!metaConfigured()) return <div className="space-y-5">{head}<Flash ok={okParam(sp)} />{pinBox}{pinSection}{box("Meta: configure META_ACCESS_TOKEN na Vercel (token de usuário do sistema) e faça o redeploy.")}</div>;
+  const ytOn = youtubeConfigured();
+  const yt = one(sp.yt);
+  const YT_MSG: Record<string, string> = { negado: "Você recusou o acesso no Google.", state: "A conexão expirou ou é inválida. Tente conectar de novo.", codigo: "O Google não devolveu o código de acesso.", conta: "Conta do YouTube não encontrada.", semrefresh: "O Google não concedeu o acesso permanente. Remova o app em myaccount.google.com/permissions e conecte de novo." };
+  const ytBox = yt ? box(yt === "erro" ? `O Google recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : YT_MSG[yt] ?? "Não foi possível conectar o YouTube.", false) : null;
+  const ytRows = ytOn ? await (async () => {
+    const { data: yts } = await sb.from("accounts").select("id,client_id").eq("network", "YouTube");
+    const ids = (yts ?? []).map((p) => p.id as string);
+    const { data: conns } = ids.length ? await createAdminClient().from("youtube_connections").select("account_id,channel_title").in("account_id", ids) : { data: [] };
+    const by = new Map((conns ?? []).map((c) => [c.account_id as string, c]));
+    return (yts ?? []).map((p) => ({ id: p.id as string, name: (clients ?? []).find((c) => c.id === p.client_id)?.name as string | undefined, conn: by.get(p.id as string) })).filter((r) => r.name).sort((a, b) => a.name!.localeCompare(b.name!));
+  })() : [];
+  const ytSection = ytOn ? (
+    <section className="card space-y-3">
+      <h2 className="font-bold text-navy">YouTube</h2>
+      <p className="text-xs text-slate-500">Ao conectar, o Google pede para escolher a conta e o <b>canal</b> do cliente: entre com o login que administra o canal.</p>
+      <table className="w-full"><thead><tr><th className="th">Cliente</th><th className="th">Situação</th><th className="th" /></tr></thead>
+        <tbody>
+          {ytRows.length === 0 && <tr><td className="td text-slate-500" colSpan={3}>Nenhum cliente com YouTube cadastrado.</td></tr>}
+          {ytRows.map((r) => (
+            <tr key={r.id}>
+              <td className="td font-medium">{r.name}</td>
+              <td className="td">{r.conn ? <span className="text-green-700">✔ conectado{r.conn.channel_title ? ` (${r.conn.channel_title})` : ""}</span> : <span className="text-slate-500">não conectado</span>}</td>
+              <td className="td text-right"><a href={`/api/youtube/conectar?conta=${r.id}`} className="btn btn-ghost !py-1 text-xs">{r.conn ? "Reconectar" : "Conectar"}</a></td>
+            </tr>
+          ))}
+        </tbody></table>
+    </section>
+  ) : null;
+  if (!metaConfigured()) return <div className="space-y-5">{head}<Flash ok={okParam(sp)} />{pinBox}{pinSection}{ytBox}{ytSection}{box("Meta: configure META_ACCESS_TOKEN na Vercel (token de usuário do sistema) e faça o redeploy.")}</div>;
   if (accRes.error) return <div className="space-y-5">{head}{box(accRes.error.message.includes("meta_id") ? "Rode no Supabase a migração 20261208000004_contas_meta.sql." : accRes.error.message, false)}</div>;
   if (pagesRes && !pagesRes.ok) return <div className="space-y-5">{head}{box(`A Meta recusou a consulta: ${pagesRes.error}`, false)}</div>;
   const pages = pagesRes && pagesRes.ok ? pagesRes.pages : [];
@@ -77,6 +106,8 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
       <Flash ok={okParam(sp)} />
       {pinBox}
       {pinSection}
+      {ytBox}
+      {ytSection}
       <p className="text-xs text-slate-500">O token enxerga {pages.length} Página(s) e {igOpts.length} Instagram(s). Se uma conta de cliente não aparecer na lista, falta liberá-la ao usuário do sistema no Business Manager.</p>
       <form action={saveMetaLinks} className="card space-y-3 overflow-x-auto">
         <table className="w-full min-w-[640px]">

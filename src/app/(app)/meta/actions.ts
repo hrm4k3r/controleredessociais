@@ -8,6 +8,7 @@ import { isMonthISO } from "@/lib/monthly";
 import { metaConfigured } from "@/lib/meta";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { collectPinterest, pinterestConfigured, validToken } from "@/lib/pinterest";
+import { collectYoutube, validToken as ytToken, youtubeConfigured } from "@/lib/youtube";
 import { collectFacebook, collectInstagram, listMetaPages, metaWindow, type MetaField } from "@/lib/meta-collect";
 
 export type BuscaResult =
@@ -19,8 +20,8 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
   try {
     const sb = await createClient();
     await requireModule(sb, "social");
-    const useMeta = metaConfigured(), usePin = pinterestConfigured();
-    if (!useMeta && !usePin) return { ok: false, error: "Nenhuma integração configurada (META_ACCESS_TOKEN ou PINTEREST_APP_ID/SECRET)." };
+    const useMeta = metaConfigured(), usePin = pinterestConfigured(), useYt = youtubeConfigured();
+    if (!useMeta && !usePin && !useYt) return { ok: false, error: "Nenhuma integração configurada (Meta, Pinterest ou YouTube)." };
     if (kind === "week" ? !isValidISO(start) : !isMonthISO(start)) return { ok: false, error: "Período inválido." };
     const win = metaWindow(kind, start);
     const values: Record<string, Partial<Record<MetaField, number>>> = {};
@@ -70,8 +71,28 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
         })());
       }
     }
+    if (useYt) {
+      const admin = createAdminClient();
+      const { data: yts } = await sb.from("accounts").select("id,client_id,network,clients(name)").eq("network", "YouTube");
+      const ids = (yts ?? []).map((p) => p.id as string);
+      const { data: conns } = ids.length ? await admin.from("youtube_connections").select("account_id,access_token,refresh_token,expires_at").in("account_id", ids) : { data: [] };
+      const byAcc = new Map((conns ?? []).map((c) => [c.account_id as string, c]));
+      for (const p of yts ?? []) {
+        const c = byAcc.get(p.id as string);
+        if (!c) continue;
+        jobs.push((async () => {
+          contas++;
+          const label = `${nameOf(p)} · YouTube`;
+          const tk = await ytToken(admin, c as { account_id: string; access_token: string; refresh_token: string; expires_at: string | null });
+          if (!tk.ok) { avisos.push(`${label}: ${tk.error}`); return; }
+          const r = await collectYoutube(tk.token, win);
+          values[`${p.client_id}|YouTube`] = r.values;
+          for (const n of r.notes) avisos.push(`${label}: ${n}`);
+        })());
+      }
+    }
     await Promise.all(jobs);
-    if (contas === 0) return { ok: false, error: "Nenhuma conta ligada ainda. Ligue em Cadastros → Ligar contas (Meta e Pinterest)." };
+    if (contas === 0) return { ok: false, error: "Nenhuma conta ligada ainda. Ligue em Cadastros → Ligar contas." };
     return { ok: true, values, avisos: avisos.sort(), contas };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Não foi possível buscar da Meta." };
