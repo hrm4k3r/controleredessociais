@@ -5,10 +5,11 @@ import SubmitButton from "@/components/SubmitButton";
 import { one, ok as okParam } from "@/lib/params";
 import { CLIENT_SERVICES, parseModules, shortName } from "@/lib/modules";
 import { redirect } from "next/navigation";
-import { addClient, saveClients } from "./actions";
+import { canManageUsers } from "@/lib/roles";
+import { addClient, encerrarContrato, saveClients } from "./actions";
 
 export const dynamic = "force-dynamic";
-const ERR: Record<string, string> = { nome: "Informe o nome do cliente.", servico: "Cada cliente ativo precisa usar ao menos um serviço.", existe: "Já existe um cliente com esse nome." };
+const ERR: Record<string, string> = { nome: "Informe o nome do cliente.", servico: "Cada cliente ativo precisa usar ao menos um serviço.", existe: "Já existe um cliente com esse nome.", cliente: "Escolha um cliente.", interno: "A conta própria não pode ser encerrada." };
 
 /** Cadastro único de clientes, compartilhado entre as gestões. */
 export default async function Clientes({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -69,6 +70,19 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           <SubmitButton className="btn btn-ghost" pendingText="Adicionando…">Adicionar</SubmitButton>
         </form>
       </section>
+
+      {canManageUsers(access.role) && clients.some((c) => c.active && !c.is_internal) && (
+        <section className="card space-y-3">
+          <h2 className="text-sm font-semibold">Encerrar contrato</h2>
+          <p className="text-sm text-slate-600">Use quando o cliente cancelar. O sistema desativa o cliente, apaga as chaves de acesso do Pinterest e do YouTube, solta o vínculo com a Meta e conclui as tarefas em aberto. O histórico (posts, números dos meses, relatórios e financeiro) é mantido, e dá para reativar marcando "Ativo". Depois, remova o acesso da Rixxer nas redes do cliente (Meta, Google, Pinterest).</p>
+          <form action={encerrarContrato} className="flex flex-wrap items-end gap-3">
+            <div><label className="label">Cliente</label>
+              <select name="client_id" required defaultValue="" className="input"><option value="" disabled>Escolha…</option>{clients.filter((c) => c.active && !c.is_internal).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            </div>
+            <SubmitButton className="btn btn-ghost" pendingText="Encerrando…" confirm="Encerrar o contrato deste cliente? Ele será desativado, as conexões com as redes serão apagadas e as tarefas em aberto serão concluídas.">Encerrar contrato</SubmitButton>
+          </form>
+        </section>
+      )}
     </div>
   );
 }
