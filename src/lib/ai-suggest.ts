@@ -50,6 +50,7 @@ Regras:
 - Use somente estas redes nos posts: ${networks.join(", ")}.
 - Datas no formato AAAA-MM-DD, todas dentro de ${fmtMes(next)}. Tarefas podem ter prazo até o fim do mês seguinte.
 - Quando uma tarefa depender do cliente (pedir material, aprovação, informação), preencha "mensagem_cliente" com a mensagem pronta para enviar a ele no WhatsApp: educada, direta, começando com saudação, com o que precisamos e por quê. Nas demais tarefas, deixe "mensagem_cliente" como "".
+- REGRA IMPORTANTE: "posts" só pode conter conteúdo que será PUBLICADO nas redes (com formato e tema definidos). Reunião, pedir material ao cliente, conferir números, organizar perfil, alinhar estratégia e qualquer outro trabalho interno vão SEMPRE em "tarefas", nunca em "posts".
 - Tarefas são trabalho da equipe (criar roteiro, gravar, pedir material ao cliente, ajustar perfil, coletar números...). Posts são conteúdos a publicar. Não duplique: um post não precisa de tarefa própria.
 - Seja honesto quando os dados forem poucos (por exemplo, primeiro mês ou números zerados) e diga isso na análise.`;
   const user = `${describeMonth(report, deliveries, weeklyGoal)}
@@ -78,6 +79,9 @@ export const TOOL = {
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+/** Começo de frase de quem descreve trabalho interno, não conteúdo a publicar. */
+const TAREFA_RE = /^\s*(pedir|solicitar|cobrar|agendar|marcar|reuni[aã]o|alinhar|conferir|checar|verificar|organizar|ajustar|atualizar|revisar|coletar|levantar|enviar|definir|combinar|confirmar|criar (o )?(perfil|conta)|configurar)\b/i;
+
 /** Valida e limpa a resposta da IA (datas dentro do mês, formatos e redes válidos, limites de quantidade). */
 export function sanitize(raw: unknown, ctx: { next: string; networks: string[]; weeklyGoal: number }): Sugestoes {
   const r = (raw ?? {}) as Record<string, unknown>;
@@ -92,13 +96,23 @@ export function sanitize(raw: unknown, ctx: { next: string; networks: string[]; 
     return { titulo: str(o.titulo, 140), notas, prazo };
   }).filter((t) => t.titulo).slice(0, 12);
   const maxPosts = Math.max(1, Math.ceil(ctx.weeklyGoal * 5));
-  const posts = (Array.isArray(r.posts) ? r.posts : []).map((p) => {
+  const movidas: typeof tarefas = [];
+  const posts = (Array.isArray(r.posts) ? r.posts : []).filter((p) => {
+    // Post é só conteúdo a publicar. O que parece trabalho da equipe (reunião, pedir material, conferir números) vira tarefa.
+    const o = p as Record<string, unknown>;
+    const resumo = str(o.resumo, 400);
+    const semFormato = !str(o.formato, 40) && !str(o.tema, 60);
+    if (!(semFormato || TAREFA_RE.test(resumo))) return true;
+    const prazo = inMonth(o.data) ? o.data : null;
+    if (resumo) movidas.push({ titulo: resumo.slice(0, 140), notas: str(o.notas, 1000), prazo });
+    return false;
+  }).map((p) => {
     const o = p as Record<string, unknown>;
     const formato = DEFAULT_FORMATS.find((f) => f.toLowerCase() === str(o.formato, 40).toLowerCase()) ?? "Outro";
     const redes = (Array.isArray(o.redes) ? o.redes : []).map((x) => str(x, 40)).filter((x) => ctx.networks.includes(x));
     return { data: inMonth(o.data) ? o.data : "", formato, tema: str(o.tema, 60), redes, resumo: str(o.resumo, 400), notas: str(o.notas, 800) };
   }).filter((p) => p.data && p.resumo).sort((a, b) => a.data.localeCompare(b.data)).slice(0, maxPosts);
-  return { analise, tarefas, posts };
+  return { analise, tarefas: [...tarefas, ...movidas].slice(0, 12), posts };
 }
 
 /** Chama a API da Anthropic (Messages) forçando a saída estruturada. Lança erro legível se algo falhar. */

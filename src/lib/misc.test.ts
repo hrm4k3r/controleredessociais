@@ -454,6 +454,19 @@ describe("datas importantes e sugestões da IA", () => {
   });
 });
 
+describe("tarefa disfarçada de post", () => {
+  it("move para tarefas o que não é conteúdo a publicar", () => {
+    const raw = { analise: ["a"], tarefas: [], posts: [
+      { data: "2027-01-08", formato: "", tema: "", redes: ["Instagram"], resumo: "Reunião rápida com o cliente", notas: "alinhar" },
+      { data: "2027-01-09", formato: "Reels", tema: "Dica", redes: ["Instagram"], resumo: "Conferir o número de interações", notas: "" },
+      { data: "2027-01-10", formato: "Reels", tema: "Dica", redes: ["Instagram"], resumo: "Macarrão na panela de queijo", notas: "" },
+    ] };
+    const s = sanitize(raw, { next: "2027-01-01", networks: ["Instagram"], weeklyGoal: 3 });
+    expect(s.posts.map((p) => p.resumo)).toEqual(["Macarrão na panela de queijo"]);
+    expect(s.tarefas.map((t) => t.titulo)).toEqual(["Reunião rápida com o cliente", "Conferir o número de interações"]);
+  });
+});
+
 describe("resposta colada da IA", () => {
   const ctx = { next: "2027-01-01", networks: ["Instagram"], weeklyGoal: 3 };
   it("aceita JSON com cerca de código e texto em volta", () => {
