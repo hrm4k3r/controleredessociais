@@ -23,7 +23,10 @@ export async function loadDataset(sb: SupabaseClient, clientId?: string): Promis
   const onlySocial = await socialClientFilter(sb);
   const clients = await fetchAll<Client>((a, b) => byClient(onlySocial(sb.from("clients").select("id,name,is_internal,weekly_goal,sort").eq("active", true)), "id").order("sort").range(a, b));
   const accounts = await fetchAll<Account>((a, b) => byClient(sb.from("accounts").select("id,client_id,network")).order("network").range(a, b));
-  const posts = await fetchAll<Post>((a, b) => byClient(sb.from("posts").select("id,post_date,client_id,status,format,theme,summary,link,notes")).order("post_date").order("id").range(a, b));
+  const allPosts = await fetchAll<Post>((a, b) => byClient(sb.from("posts").select("id,post_date,client_id,status,format,theme,summary,link,notes")).order("post_date").order("id").range(a, b));
+  // Clientes desativados (contrato encerrado) ficam arquivados: os posts somem das telas e voltam se o cliente for reativado.
+  const activeIds = new Set(clients.map((c) => c.id));
+  const posts = clientId ? allPosts : allPosts.filter((p) => activeIds.has(p.client_id));
   const ids = new Set(posts.map((p) => p.id));
   const postNetworks = (await fetchAll<PostNetwork>((a, b) => sb.from("post_networks").select("post_id,network").order("post_id").order("network").range(a, b))).filter((x) => ids.has(x.post_id));
   const results = (await fetchAll<PostResult>((a, b) => sb.from("post_results").select("post_id,network,views,reach,likes,comments,shares,saves,clicks").order("post_id").order("network").range(a, b))).filter((x) => ids.has(x.post_id));

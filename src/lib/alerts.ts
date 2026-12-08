@@ -53,7 +53,7 @@ export async function loadAlertItems(sb: SupabaseClient, today: string): Promise
   await Promise.all([
     run(async () => { for (const r of await rows(sb.from("tasks").select("organization_id,title,due_date").neq("status", "concluido").gte("due_date", from).lte("due_date", to).limit(5000)))
       out.push({ org: r.organization_id as string, module: "social", label: "Tarefa", title: r.title as string, due: r.due_date as string }); }),
-    run(async () => { for (const r of await rows(sb.from("posts").select("organization_id,post_date,summary,format,clients(name)").in("status", ["Planejado", "Agendado"]).gte("post_date", from).lte("post_date", to).limit(5000))) {
+    run(async () => { for (const r of await rows(sb.from("posts").select("organization_id,post_date,summary,format,clients!inner(name,active)").eq("clients.active", true).in("status", ["Planejado", "Agendado"]).gte("post_date", from).lte("post_date", to).limit(5000))) {
       const c = one(r.clients as { name: string } | { name: string }[] | null);
       out.push({ org: r.organization_id as string, module: "social", label: "Post", title: `${c?.name ? `${c.name} — ` : ""}${(r.summary as string) || (r.format as string) || "sem resumo"}`, due: r.post_date as string }); } }),
     run(async () => { for (const r of await rows(sb.from("dev_items").select("organization_id,title,due_date").neq("status", "concluido").gte("due_date", from).lte("due_date", to).limit(5000)))
