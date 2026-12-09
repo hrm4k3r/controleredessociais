@@ -8,8 +8,8 @@ import { canSeeFinance, type Role } from "./roles";
 /** Um item com data, de qualquer módulo, que merece alerta. */
 export type AlertItem = { org: string; module: ModuleId; label: string; title: string; due: string; /** Só este usuário vê (ex.: compromisso privado da agenda). */ userId?: string | null };
 
-/** Janela dos alertas: atrasados (até 60 dias), hoje e os próximos 2 dias. */
-export const LOOKBACK_DAYS = 60;
+/** Janela dos alertas: atrasados (até 120 dias, provisório enquanto a organização inicial não termina), hoje e os próximos 2 dias. */
+export const LOOKBACK_DAYS = 120;
 export const AHEAD_DAYS = 2;
 export type Bucket = "late" | "today" | "soon";
 export function bucketOf(due: string, today: string): Bucket | null {
