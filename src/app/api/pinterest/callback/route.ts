@@ -26,6 +26,17 @@ export async function GET(req: Request) {
   const p = await fetchProfile(t.t.access_token!);
   const sec = (n?: number) => (n ? new Date(Date.now() + n * 1000).toISOString() : null);
   const admin = createAdminClient();
+  const uname = p.ok ? p.data.username ?? null : null;
+  if (uname) {
+    // Proteção: a mesma conta do Pinterest não pode ficar ligada a dois clientes.
+    const { data: dup } = await admin.from("pinterest_connections").select("account_id").eq("organization_id", acc.organization_id).eq("username", uname).neq("account_id", acc.id).limit(1);
+    if (dup?.length) {
+      const { data: other } = await sb.from("accounts").select("clients(name)").eq("id", dup[0].account_id as string).maybeSingle();
+      const c = other?.clients as { name: string } | { name: string }[] | null | undefined;
+      const nome = (Array.isArray(c) ? c[0]?.name : c?.name) ?? "outro cliente";
+      return back(`pin=duplicado&canal=${encodeURIComponent(uname)}&outro=${encodeURIComponent(nome)}`);
+    }
+  }
   const { error } = await admin.from("pinterest_connections").upsert({
     organization_id: acc.organization_id, account_id: acc.id, username: p.ok ? p.data.username ?? null : null,
     access_token: t.t.access_token, refresh_token: t.t.refresh_token ?? null, expires_at: sec(t.t.expires_in), refresh_expires_at: sec(t.t.refresh_token_expires_in), updated_at: new Date().toISOString(),

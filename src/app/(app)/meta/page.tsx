@@ -10,6 +10,7 @@ import { listMetaPages } from "@/lib/meta-collect";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pinterestConfigured } from "@/lib/pinterest";
 import { youtubeConfigured } from "@/lib/youtube";
+import { desconectarConta } from "./actions";
 import { saveMetaLinks } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
   const pinOn = pinterestConfigured();
   const pin = one(sp.pin);
   const PIN_MSG: Record<string, string> = { negado: "Você recusou o acesso no Pinterest.", state: "A conexão expirou ou é inválida. Tente conectar de novo.", codigo: "O Pinterest não devolveu o código de acesso.", conta: "Conta do Pinterest não encontrada." };
-  const pinBox = pin ? box(pin === "erro" ? `O Pinterest recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : PIN_MSG[pin] ?? "Não foi possível conectar o Pinterest.", false) : null;
+  const pinBox = pin === "duplicado" ? box(`Conexão NÃO salva: a conta @${one(sp.canal) ?? ""} já está ligada ao cliente ${one(sp.outro) ?? "outro"}. Entre no Pinterest do cliente certo antes de conectar.`, false) : pin ? box(pin === "erro" ? `O Pinterest recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : PIN_MSG[pin] ?? "Não foi possível conectar o Pinterest.", false) : null;
   const pinRows = pinOn ? await (async () => {
     const { data: pins } = await sb.from("accounts").select("id,client_id").eq("network", "Pinterest");
     const ids = (pins ?? []).map((p) => p.id as string);
@@ -57,7 +58,7 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
             <tr key={r.id}>
               <td className="td font-medium">{r.name}</td>
               <td className="td">{r.conn ? <span className="text-green-700">✔ conectado{r.conn.username ? ` (@${r.conn.username})` : ""}</span> : <span className="text-slate-500">não conectado</span>}</td>
-              <td className="td text-right"><a href={`/api/pinterest/conectar?conta=${r.id}`} className="btn btn-ghost !py-1 text-xs">{r.conn ? "Reconectar" : "Conectar"}</a></td>
+              <td className="td text-right"><div className="flex justify-end gap-2"><a href={`/api/pinterest/conectar?conta=${r.id}`} className="btn btn-ghost !py-1 text-xs">{r.conn ? "Reconectar" : "Conectar"}</a>{r.conn && <form action={desconectarConta}><input type="hidden" name="account" value={r.id} /><input type="hidden" name="kind" value="pinterest" /><button className="btn btn-ghost !py-1 text-xs">Desconectar</button></form>}</div></td>
             </tr>
           ))}
         </tbody></table>
@@ -65,14 +66,17 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
   ) : null;
   const ytOn = youtubeConfigured();
   const yt = one(sp.yt);
-  const YT_MSG: Record<string, string> = { negado: "Você recusou o acesso no Google.", state: "A conexão expirou ou é inválida. Tente conectar de novo.", codigo: "O Google não devolveu o código de acesso.", conta: "Conta do YouTube não encontrada.", semrefresh: "O Google não concedeu o acesso permanente. Remova o app em myaccount.google.com/permissions e conecte de novo." };
-  const ytBox = yt ? box(yt === "erro" ? `O Google recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : YT_MSG[yt] ?? "Não foi possível conectar o YouTube.", false) : null;
+  const YT_MSG: Record<string, string> = { negado: "Você recusou o acesso no Google.", state: "A conexão expirou ou é inválida. Tente conectar de novo.", codigo: "O Google não devolveu o código de acesso.", conta: "Conta do YouTube não encontrada.", semcanal: "O Google não encontrou um canal do YouTube nesse login. Escolha o canal do cliente na lista.", semrefresh: "O Google não concedeu o acesso permanente. Remova o app em myaccount.google.com/permissions e conecte de novo." };
+  const dupMsg = (nome: string) => `Conexão NÃO salva: o canal "${one(sp.canal) ?? ""}" já está ligado ao cliente ${one(sp.outro) ?? "outro"}. Você entrou com um login que não administra o canal de ${nome}. Peça o acesso de gerente e conecte de novo, escolhendo o canal certo.`;
+  const ytBox = yt === "duplicado" ? box(dupMsg("este cliente"), false) : yt ? box(yt === "erro" ? `O Google recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : YT_MSG[yt] ?? "Não foi possível conectar o YouTube.", false) : null;
   const ytRows = ytOn ? await (async () => {
     const { data: yts } = await sb.from("accounts").select("id,client_id").eq("network", "YouTube");
     const ids = (yts ?? []).map((p) => p.id as string);
-    const { data: conns } = ids.length ? await createAdminClient().from("youtube_connections").select("account_id,channel_title").in("account_id", ids) : { data: [] };
+    const { data: conns } = ids.length ? await createAdminClient().from("youtube_connections").select("account_id,channel_id,channel_title").in("account_id", ids) : { data: [] };
     const by = new Map((conns ?? []).map((c) => [c.account_id as string, c]));
-    return (yts ?? []).map((p) => ({ id: p.id as string, name: (clients ?? []).find((c) => c.id === p.client_id)?.name as string | undefined, conn: by.get(p.id as string) })).filter((r) => r.name).sort((a, b) => a.name!.localeCompare(b.name!));
+    const count = new Map<string, number>();
+    for (const c of conns ?? []) if (c.channel_id) count.set(c.channel_id as string, (count.get(c.channel_id as string) ?? 0) + 1);
+    return (yts ?? []).map((p) => ({ id: p.id as string, dup: (() => { const c = by.get(p.id as string); return !!c?.channel_id && (count.get(c.channel_id as string) ?? 0) > 1; })(), name: (clients ?? []).find((c) => c.id === p.client_id)?.name as string | undefined, conn: by.get(p.id as string) })).filter((r) => r.name).sort((a, b) => a.name!.localeCompare(b.name!));
   })() : [];
   const ytSection = ytOn ? (
     <section className="card space-y-3">
@@ -84,8 +88,8 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
           {ytRows.map((r) => (
             <tr key={r.id}>
               <td className="td font-medium">{r.name}</td>
-              <td className="td">{r.conn ? <span className="text-green-700">✔ conectado{r.conn.channel_title ? ` (${r.conn.channel_title})` : ""}</span> : <span className="text-slate-500">não conectado</span>}</td>
-              <td className="td text-right"><a href={`/api/youtube/conectar?conta=${r.id}`} className="btn btn-ghost !py-1 text-xs">{r.conn ? "Reconectar" : "Conectar"}</a></td>
+              <td className="td">{r.conn ? (r.dup ? <span className="font-semibold text-red-700">⚠ canal repetido ({r.conn.channel_title}): é o mesmo de outro cliente. Desconecte</span> : <span className="text-green-700">✔ conectado{r.conn.channel_title ? ` (${r.conn.channel_title})` : ""}</span>) : <span className="text-slate-500">não conectado</span>}</td>
+              <td className="td text-right"><div className="flex justify-end gap-2"><a href={`/api/youtube/conectar?conta=${r.id}`} className="btn btn-ghost !py-1 text-xs">{r.conn ? "Reconectar" : "Conectar"}</a>{r.conn && <form action={desconectarConta}><input type="hidden" name="account" value={r.id} /><input type="hidden" name="kind" value="youtube" /><button className="btn btn-ghost !py-1 text-xs">Desconectar</button></form>}</div></td>
             </tr>
           ))}
         </tbody></table>

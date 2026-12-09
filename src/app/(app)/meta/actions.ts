@@ -11,6 +11,9 @@ import { collectPinterest, pinterestConfigured, validToken } from "@/lib/pintere
 import { collectYoutube, validToken as ytToken, youtubeConfigured } from "@/lib/youtube";
 import { collectFacebook, collectInstagram, listMetaPages, metaWindow, type MetaField } from "@/lib/meta-collect";
 
+/** Valores que aparecem mais de uma vez (a mesma conta ligada a dois clientes). */
+const dupKeys = (vals: (string | null)[]) => { const seen = new Set<string>(), dup = new Set<string>(); for (const v of vals) { if (!v) continue; if (seen.has(v)) dup.add(v); seen.add(v); } return dup; };
+
 export type BuscaResult =
   | { ok: true; values: Record<string, Partial<Record<MetaField, number>>>; avisos: string[]; contas: number }
   | { ok: false; error: string };
@@ -55,11 +58,13 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
       const admin = createAdminClient();
       const { data: pins } = await sb.from("accounts").select("id,client_id,network,clients(name)").eq("network", "Pinterest");
       const ids = (pins ?? []).map((p) => p.id as string);
-      const { data: conns } = ids.length ? await admin.from("pinterest_connections").select("account_id,access_token,refresh_token,expires_at").in("account_id", ids) : { data: [] };
+      const { data: conns } = ids.length ? await admin.from("pinterest_connections").select("account_id,username,access_token,refresh_token,expires_at").in("account_id", ids) : { data: [] };
       const byAcc = new Map((conns ?? []).map((c) => [c.account_id as string, c]));
+      const dupU = dupKeys((conns ?? []).map((c) => c.username as string | null));
       for (const p of pins ?? []) {
         const c = byAcc.get(p.id as string);
         if (!c) continue;
+        if (c.username && dupU.has(c.username as string)) { avisos.push(`${nameOf(p)} · Pinterest: a conta @${c.username} está ligada a mais de um cliente; reconecte com o login certo (números não preenchidos)`); continue; }
         jobs.push((async () => {
           contas++;
           const label = `${nameOf(p)} · Pinterest`;
@@ -75,11 +80,13 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
       const admin = createAdminClient();
       const { data: yts } = await sb.from("accounts").select("id,client_id,network,clients(name)").eq("network", "YouTube");
       const ids = (yts ?? []).map((p) => p.id as string);
-      const { data: conns } = ids.length ? await admin.from("youtube_connections").select("account_id,access_token,refresh_token,expires_at").in("account_id", ids) : { data: [] };
+      const { data: conns } = ids.length ? await admin.from("youtube_connections").select("account_id,channel_id,access_token,refresh_token,expires_at").in("account_id", ids) : { data: [] };
       const byAcc = new Map((conns ?? []).map((c) => [c.account_id as string, c]));
+      const dupC = dupKeys((conns ?? []).map((c) => c.channel_id as string | null));
       for (const p of yts ?? []) {
         const c = byAcc.get(p.id as string);
         if (!c) continue;
+        if (c.channel_id && dupC.has(c.channel_id as string)) { avisos.push(`${nameOf(p)} · YouTube: o mesmo canal está ligado a mais de um cliente; reconecte com o login que administra o canal dele (números não preenchidos)`); continue; }
         jobs.push((async () => {
           contas++;
           const label = `${nameOf(p)} · YouTube`;
@@ -111,6 +118,22 @@ export async function saveMetaLinks(fd: FormData) {
     const { error } = await sb.from("accounts").update({ meta_id: val || null }).eq("id", id);
     if (error) throw new Error(error.message);
   }
+  revalidatePath("/", "layout");
+  redirect("/meta?ok=1");
+}
+
+/** Remove a conexão (YouTube ou Pinterest) de uma conta: apaga as chaves de acesso guardadas. */
+export async function desconectarConta(fd: FormData) {
+  const sb = await createClient();
+  await requireModule(sb, "social");
+  const id = String(fd.get("account") ?? "");
+  const kind = String(fd.get("kind") ?? "");
+  const table = kind === "youtube" ? "youtube_connections" : kind === "pinterest" ? "pinterest_connections" : null;
+  if (!id || !table) redirect("/meta");
+  const { data: acc } = await sb.from("accounts").select("id,organization_id").eq("id", id).maybeSingle();
+  if (!acc) redirect("/meta");
+  const { error } = await createAdminClient().from(table).delete().eq("account_id", acc.id).eq("organization_id", acc.organization_id);
+  if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
   redirect("/meta?ok=1");
 }
