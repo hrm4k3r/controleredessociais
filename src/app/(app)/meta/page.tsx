@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { pinterestConfigured } from "@/lib/pinterest";
 import { youtubeConfigured } from "@/lib/youtube";
 import { desconectarConta } from "./actions";
+import { gmnConfigured, gmnToken, listGmnLocations } from "@/lib/gmn";
 import { saveMetaLinks } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -25,14 +26,14 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
   const onlySocial = await socialClientFilter(sb);
   const [{ data: clients }, accRes] = await Promise.all([
     onlySocial(sb.from("clients").select("id,name,sort").eq("active", true)).order("sort"),
-    sb.from("accounts").select("id,client_id,network,meta_id").in("network", ["Instagram", "Facebook"]),
+    sb.from("accounts").select("id,client_id,network,meta_id").in("network", ["Instagram", "Facebook", "Google Meu Negócio"]),
   ]);
   const pagesRes = metaConfigured() ? await listMetaPages() : null;
   const box = (text: string, warn = true) => <div className={`rounded-lg border px-3 py-2 text-sm font-medium ${warn ? "border-yellow-300 bg-yellow-50 text-yellow-800" : "border-red-200 bg-red-50 text-red-800"}`}>{text}</div>;
   const head = (
     <div>
       <Link href="/cadastros" className="text-sm text-accent underline">← Cadastros</Link>
-      <h1 className="page-title">Ligar contas (Meta, Pinterest e YouTube)</h1>
+      <h1 className="page-title">Ligar contas (Meta, Pinterest, YouTube e Google)</h1>
       <p className="text-sm text-slate-600">Ligue cada conta do cliente ao Instagram/Página (Meta) ou conecte o Pinterest e o YouTube dela. Depois disso, o botão “Buscar das redes” preenche os números.</p>
     </div>
   );
@@ -104,10 +105,38 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
   const rows = (accRes.data ?? []).map((a) => ({ ...a, name: (clients ?? []).find((c) => c.id === a.client_id)?.name as string | undefined })).filter((a) => a.name)
     .sort((a, b) => a.name!.localeCompare(b.name!) || a.network.localeCompare(b.network));
 
+  const gmnOn = gmnConfigured();
+  const gmn = one(sp.gmn);
+  const GMN_MSG: Record<string, string> = { negado: "Você recusou o acesso no Google.", state: "A conexão expirou ou é inválida. Tente conectar de novo.", codigo: "O Google não devolveu o código de acesso.", semrefresh: "O Google não concedeu o acesso permanente. Remova o app em myaccount.google.com/permissions e conecte de novo." };
+  const gmnBox = gmn ? box(gmn === "erro" ? `O Google recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : GMN_MSG[gmn] ?? "Não foi possível conectar o Google Meu Negócio.", false) : null;
+  const gmnState = gmnOn ? await (async () => {
+    const { data: conn } = await createAdminClient().from("gmn_connections").select("organization_id,access_token,refresh_token,expires_at").limit(1).maybeSingle();
+    if (!conn) return { connected: false as const };
+    const tk = await gmnToken(createAdminClient(), conn as { organization_id: string; access_token: string; refresh_token: string; expires_at: string | null });
+    if (!tk.ok) return { connected: true as const, error: tk.error, locations: [] as { id: string; title: string; account: string }[] };
+    const l = await listGmnLocations(tk.token);
+    return l.ok ? { connected: true as const, locations: l.locations } : { connected: true as const, error: l.error, locations: [] as { id: string; title: string; account: string }[] };
+  })() : null;
+  const gmnOpts = (gmnState?.connected ? gmnState.locations : []).map((l) => ({ id: l.id, label: l.title }));
+  const gmnSection = gmnOn ? (
+    <section className="card space-y-3">
+      <h2 className="font-bold text-navy">Google Meu Negócio</h2>
+      <p className="text-xs text-slate-500">Uma conexão só, com o login do Google que administra os perfis dos clientes (você precisa ser Gerente de cada perfil). Depois, escolha o local de cada cliente na tabela abaixo. Só números mensais. Depende da liberação da API pelo Google.</p>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        {gmnState?.connected ? <span className="text-green-700">✔ login do Google conectado{gmnState.locations.length ? ` (${gmnState.locations.length} local(is) visível(is))` : ""}</span> : <span className="text-slate-500">não conectado</span>}
+        <a href="/api/gmn/conectar" className="btn btn-ghost !py-1 text-xs">{gmnState?.connected ? "Reconectar" : "Conectar"}</a>
+        {gmnState?.connected && <form action={desconectarConta}><input type="hidden" name="kind" value="gmn" /><button className="btn btn-ghost !py-1 text-xs">Desconectar</button></form>}
+      </div>
+      {gmnState?.connected && "error" in gmnState && gmnState.error && box(`Não consegui listar os locais: ${gmnState.error}`, false)}
+    </section>
+  ) : null;
+
   return (
     <div className="space-y-5">
       {head}
       <Flash ok={okParam(sp)} />
+      {gmnBox}
+      {gmnSection}
       {one(sp.metadup) && box(`Nada foi salvo: a mesma conta do ${one(sp.rede) ?? "Meta"} foi escolhida para ${one(sp.metadup)}. Cada cliente precisa da sua própria conta; ajuste e salve de novo.`, false)}
       {pinBox}
       {pinSection}
@@ -120,7 +149,7 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
           <tbody>
             {rows.length === 0 && <tr><td className="td text-slate-500" colSpan={3}>Nenhum cliente com Instagram ou Facebook cadastrado.</td></tr>}
             {rows.map((a) => {
-              const opts = a.network === "Facebook" ? fbOpts : igOpts;
+              const opts = a.network === "Facebook" ? fbOpts : a.network === "Instagram" ? igOpts : gmnOpts;
               const guess = a.meta_id ?? opts.find((o) => norm(o.label).includes(norm(a.name!)) || norm(a.name!).includes(norm(o.label.replace(/\(.*$/, ""))))?.id ?? "";
               return (
                 <tr key={a.id as string}>

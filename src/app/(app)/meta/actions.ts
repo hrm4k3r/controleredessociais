@@ -8,6 +8,7 @@ import { isMonthISO } from "@/lib/monthly";
 import { metaConfigured } from "@/lib/meta";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { collectPinterest, pinterestConfigured, validToken } from "@/lib/pinterest";
+import { collectGmn, gmnConfigured, gmnToken } from "@/lib/gmn";
 import { collectYoutube, validToken as ytToken, youtubeConfigured } from "@/lib/youtube";
 import { collectFacebook, collectInstagram, listMetaPages, metaWindow, type MetaField } from "@/lib/meta-collect";
 
@@ -23,7 +24,7 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
   try {
     const sb = await createClient();
     await requireModule(sb, "social");
-    const useMeta = metaConfigured(), usePin = pinterestConfigured(), useYt = youtubeConfigured();
+    const useMeta = metaConfigured(), usePin = pinterestConfigured(), useYt = youtubeConfigured(), useGmn = gmnConfigured() && kind === "month";
     if (!useMeta && !usePin && !useYt) return { ok: false, error: "Nenhuma integração configurada (Meta, Pinterest ou YouTube)." };
     if (kind === "week" ? !isValidISO(start) : !isMonthISO(start)) return { ok: false, error: "Período inválido." };
     const win = metaWindow(kind, start);
@@ -100,6 +101,25 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
         })());
       }
     }
+    if (useGmn) {
+      const admin = createAdminClient();
+      const { data: gs } = await sb.from("accounts").select("id,client_id,network,meta_id,clients(name)").eq("network", "Google Meu Negócio").not("meta_id", "is", null);
+      const { data: conn } = gs?.length ? await admin.from("gmn_connections").select("organization_id,access_token,refresh_token,expires_at").limit(1).maybeSingle() : { data: null };
+      if (gs?.length && !conn) avisos.push("Google Meu Negócio: conecte o login do Google em Ligar contas");
+      if (gs?.length && conn) {
+        const tk = await gmnToken(admin, conn as { organization_id: string; access_token: string; refresh_token: string; expires_at: string | null });
+        const dupG = dupKeys(gs.map((g) => g.meta_id as string));
+        for (const g of gs) jobs.push((async () => {
+          const label = `${nameOf(g)} · Google Meu Negócio`;
+          if (!tk.ok) { avisos.push(`${label}: ${tk.error}`); return; }
+          if (dupG.has(g.meta_id as string)) { avisos.push(`${label}: o mesmo local está ligado a mais de um cliente; corrija em Ligar contas (números não preenchidos)`); return; }
+          contas++;
+          const r = await collectGmn(tk.token, g.meta_id as string, win);
+          values[`${g.client_id}|Google Meu Negócio`] = r.values;
+          for (const n of r.notes) avisos.push(`${label}: ${n}`);
+        })());
+      }
+    }
     await Promise.all(jobs);
     if (contas === 0) return { ok: false, error: "Nenhuma conta ligada ainda. Ligue em Cadastros → Ligar contas." };
     return { ok: true, values, avisos: avisos.sort(), contas };
@@ -147,6 +167,12 @@ export async function desconectarConta(fd: FormData) {
   await requireModule(sb, "social");
   const id = String(fd.get("account") ?? "");
   const kind = String(fd.get("kind") ?? "");
+  if (kind === "gmn") {
+    const a = await requireModule(sb, "social");
+    if (a.orgId) { const { error } = await createAdminClient().from("gmn_connections").delete().eq("organization_id", a.orgId); if (error) throw new Error(error.message); }
+    revalidatePath("/", "layout");
+    redirect("/meta?ok=1");
+  }
   const table = kind === "youtube" ? "youtube_connections" : kind === "pinterest" ? "pinterest_connections" : null;
   if (!id || !table) redirect("/meta");
   const { data: acc } = await sb.from("accounts").select("id,organization_id").eq("id", id).maybeSingle();

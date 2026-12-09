@@ -2,7 +2,7 @@ import "server-only";
 import { addDays, monthEnd } from "./dates";
 import { graph, metricValue } from "./meta";
 
-export type MetaField = "followers" | "views" | "reach" | "interactions" | "clicks";
+export type MetaField = "followers" | "views" | "reach" | "interactions" | "clicks" | "calls" | "directions" | "website_clicks" | "chat_clicks" | "bookings";
 export type MetaNumbers = { values: Partial<Record<MetaField, number>>; notes: string[] };
 export type Window = { since: number; until: number; days: number; start: string; end: string };
 

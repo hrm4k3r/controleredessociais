@@ -11,7 +11,7 @@ export const authorizeUrl = (state: string) =>
   `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID!, redirect_uri: redirectUri(), response_type: "code", scope: SCOPES, access_type: "offline", prompt: "consent select_account", state })}`;
 
 type TokenResp = { access_token?: string; refresh_token?: string; expires_in?: number; error?: string; error_description?: string };
-async function tokenCall(body: Record<string, string>): Promise<{ ok: true; t: TokenResp } | { ok: false; error: string }> {
+export async function tokenCall(body: Record<string, string>): Promise<{ ok: true; t: TokenResp } | { ok: false; error: string }> {
   try {
     const res = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!, ...body }), cache: "no-store" });
     const t = (await res.json().catch(() => ({}))) as TokenResp;
@@ -33,7 +33,7 @@ export async function validToken(admin: SupabaseClient, c: Conn): Promise<{ ok: 
   return { ok: true, token: r.t.access_token! };
 }
 
-async function get<T>(url: string, token: string, params: Record<string, string>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+export async function googleGet<T>(url: string, token: string, params: Record<string, string>): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
   try {
     const res = await fetch(`${url}?${new URLSearchParams(params)}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
     const body = (await res.json().catch(() => ({}))) as { error?: { message?: string; code?: number } } & T;
@@ -43,7 +43,7 @@ async function get<T>(url: string, token: string, params: Record<string, string>
 }
 
 type Channels = { items?: { id: string; snippet?: { title?: string }; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean } }[] };
-export const fetchChannel = (token: string) => get<Channels>("https://www.googleapis.com/youtube/v3/channels", token, { part: "snippet,statistics", mine: "true" });
+export const fetchChannel = (token: string) => googleGet<Channels>("https://www.googleapis.com/youtube/v3/channels", token, { part: "snippet,statistics", mine: "true" });
 
 type Report = { columnHeaders?: { name: string }[]; rows?: number[][] };
 /** YouTube: inscritos atuais + visualizações, interações (gostei + comentários + compartilhamentos) e espectadores únicos do período. Cliques não existem no YouTube. */
@@ -54,7 +54,7 @@ export async function collectYoutube(token: string, win: Window): Promise<MetaNu
   const st = ch.ok ? ch.data.items?.[0]?.statistics : undefined;
   if (st && !st.hiddenSubscriberCount && st.subscriberCount != null) values.followers = Number(st.subscriberCount);
   else notes.push(`inscritos: ${ch.ok ? "o canal oculta o número de inscritos" : ch.error}`);
-  const q = (metrics: string) => get<Report>("https://youtubeanalytics.googleapis.com/v2/reports", token, { ids: "channel==MINE", startDate: win.start, endDate: win.end, metrics });
+  const q = (metrics: string) => googleGet<Report>("https://youtubeanalytics.googleapis.com/v2/reports", token, { ids: "channel==MINE", startDate: win.start, endDate: win.end, metrics });
   const r = await q("views,likes,comments,shares");
   const row = r.ok ? r.data.rows?.[0] : undefined;
   if (row) { values.views = row[0] ?? 0; values.interactions = (row[1] ?? 0) + (row[2] ?? 0) + (row[3] ?? 0); }

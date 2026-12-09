@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { buscarDaMeta } from "@/app/(app)/meta/actions";
 
-const FIELDS = ["followers", "views", "reach", "interactions", "clicks"] as const;
+const FIELDS = ["followers", "views", "reach", "interactions", "clicks", "calls", "directions", "website_clicks", "chat_clicks", "bookings"] as const;
 
 /** Botão que busca os números do período na Meta e preenche os campos do formulário (sem salvar: a pessoa confere e salva). */
 export default function MetaFill({ kind, start }: { kind: "week" | "month"; start: string }) {
@@ -31,7 +31,7 @@ export default function MetaFill({ kind, start }: { kind: "week" | "month"; star
   return (
     <div className="space-y-2 rounded-lg border border-line p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={go} disabled={pending} className="btn btn-accent">{pending ? "Buscando…" : "⬇ Buscar das redes (Meta, Pinterest e YouTube)"}</button>
+        <button type="button" onClick={go} disabled={pending} className="btn btn-accent">{pending ? "Buscando…" : "⬇ Buscar das redes (Meta, Pinterest, YouTube e Google)"}</button>
         <span className="text-xs text-slate-500">Preenche só os campos das contas ligadas, destacados em roxo. Nada é salvo até você clicar em Salvar. Seguidores = valor de agora.</span>
       </div>
       {msg && <p className={`text-sm font-medium ${msg.error ? "text-red-700" : "text-green-700"}`}>{msg.text}</p>}

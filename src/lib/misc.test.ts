@@ -555,3 +555,21 @@ describe("janela da Meta", () => {
     expect(metaWindow("month", "2026-02-01").end).toBe("2026-02-28");
   });
 });
+
+import { mapGmn, sumSeries } from "./gmn";
+describe("Google Meu Negócio", () => {
+  it("soma as séries diárias (dias zerados são omitidos) e mapeia para os campos do fechamento", () => {
+    const body = { multiDailyMetricTimeSeries: [{ dailyMetricTimeSeries: [
+      { dailyMetric: "BUSINESS_IMPRESSIONS_MOBILE_MAPS", timeSeries: { datedValues: [{ value: "10" }, { value: "5" }, {}] } },
+      { dailyMetric: "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH", timeSeries: { datedValues: [{ value: "20" }] } },
+      { dailyMetric: "CALL_CLICKS", timeSeries: { datedValues: [{ value: "3" }, { value: "1" }] } },
+      { dailyMetric: "WEBSITE_CLICKS" },
+    ] }] };
+    const sums = sumSeries(body);
+    expect(sums.CALL_CLICKS).toBe(4);
+    expect(sums.WEBSITE_CLICKS).toBe(0);
+    const v = mapGmn(sums);
+    expect(v).toEqual({ views: 35, interactions: 4, calls: 4, directions: 0, website_clicks: 0, chat_clicks: 0, bookings: 0 });
+    expect(mapGmn(sumSeries({}))).toMatchObject({ views: 0, interactions: 0 });
+  });
+});
