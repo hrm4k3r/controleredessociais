@@ -24,5 +24,5 @@ export type Verdict = "Repetir" | "Adaptar" | "Na média" | "Poucos dados";
 export type GoalLevel = "green" | "yellow" | "red" | "none";
 export type PaymentStatus = "Pago" | "Pago com atraso" | "Parcial" | "A vencer" | "Atrasado" | "Sem cadastro";
 
-/** Primeiro mês do controle financeiro (o sistema passa a valer em nov/2026). */
-export const FINANCE_START_MONTH = "2026-11-01";
+/** Primeiro mês do controle financeiro (recomeçado em dez/2026; os registros de novembro ficam guardados, só não entram nas contas). */
+export const FINANCE_START_MONTH = "2026-12-01";
