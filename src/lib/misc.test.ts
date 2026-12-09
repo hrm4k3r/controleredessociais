@@ -529,7 +529,8 @@ describe("urgência dos prazos", () => {
     expect(digest([], "2026-12-10")).toBeNull();
   });
   it("janela dos alertas ignora o muito antigo e o distante", () => {
-    expect(bucketOf("2026-09-01", "2026-12-10")).toBeNull();
+    expect(bucketOf("2026-06-01", "2026-12-10")).toBeNull();
+    expect(bucketOf("2026-09-01", "2026-12-10")).toBe("late");
     expect(bucketOf("2026-12-13", "2026-12-10")).toBeNull();
     expect(bucketOf("2026-12-12", "2026-12-10")).toBe("soon");
   });
