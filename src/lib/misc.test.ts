@@ -524,8 +524,8 @@ describe("urgência dos prazos", () => {
     expect(m?.title).toBe("Prazos: 1 atrasado, 1 vence hoje, 1 vence em até 2 dias");
     expect(m?.body).toContain("• Tarefa: A (08/12)");
     expect(m?.body).not.toContain("longe");
-    expect(m?.url).toBe("/modulos");
-    expect(digest([it("dev", "Marco", "B", "2026-12-10")], "2026-12-10")?.url).toBe("/dev");
+    expect(m?.url).toBe("/alertas");
+    expect(digest([it("dev", "Marco", "B", "2026-12-10")], "2026-12-10")?.url).toBe("/alertas");
     expect(digest([], "2026-12-10")).toBeNull();
   });
   it("janela dos alertas ignora o muito antigo e o distante", () => {

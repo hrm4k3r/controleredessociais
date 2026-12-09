@@ -20,8 +20,6 @@ export function bucketOf(due: string, today: string): Bucket | null {
   return null;
 }
 
-const HREF: Record<ModuleId, string> = { social: "/tarefas", dev: "/dev", financeiro: "/caixa", agenda: "/agenda", impressos: "/impressos" };
-
 /** Monta a notificação do usuário: contagens + os itens mais urgentes. null = nada a avisar. */
 export function digest(items: AlertItem[], today: string): { title: string; body: string; url: string } | null {
   const rows = items.map((i) => ({ i, b: bucketOf(i.due, today) })).filter((r): r is { i: AlertItem; b: Bucket } => r.b !== null);
@@ -32,8 +30,7 @@ export function digest(items: AlertItem[], today: string): { title: string; body
   const rank = { late: 0, today: 1, soon: 2 };
   const sorted = [...rows].sort((a, b) => rank[a.b] - rank[b.b] || a.i.due.localeCompare(b.i.due));
   const body = sorted.slice(0, 5).map((r) => `• ${r.i.label}: ${r.i.title} (${fmtDiaMes(r.i.due)})`).join("\n") + (sorted.length > 5 ? `\n… e mais ${sorted.length - 5}` : "");
-  const mods = [...new Set(rows.map((r) => r.i.module))];
-  return { title: `Prazos: ${parts.join(", ")}`, body, url: mods.length === 1 ? HREF[mods[0]] : "/modulos" };
+  return { title: `Prazos: ${parts.join(", ")}`, body, url: "/alertas" };
 }
 
 /** Módulos que o usuário enxerga (mesma regra do menu): contratados ∩ liberados, e o Financeiro só para dono/administrador. */
