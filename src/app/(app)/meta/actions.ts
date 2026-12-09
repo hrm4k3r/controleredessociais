@@ -41,9 +41,11 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
         if (!pagesRes.ok) avisos.push(`Meta: a consulta foi recusada (${pagesRes.error})`);
         else {
           const pageById = new Map(pagesRes.pages.map((p) => [p.id, p]));
+          const dupM = dupKeys(accs.map((a) => `${a.network}|${a.meta_id}`));
           for (const a of accs) jobs.push((async () => {
-            contas++;
             const label = `${nameOf(a)} · ${a.network}`;
+            if (dupM.has(`${a.network}|${a.meta_id}`)) { avisos.push(`${label}: a mesma conta da Meta está ligada a mais de um cliente; corrija em Ligar contas (números não preenchidos)`); return; }
+            contas++;
             const page = a.network === "Facebook" ? pageById.get(a.meta_id as string) : undefined;
             if (a.network === "Facebook" && !page) { avisos.push(`${label}: Página não encontrada entre as liberadas ao token`); return; }
             const r = a.network === "Instagram" ? await collectInstagram(a.meta_id as string, win) : await collectFacebook(page!, win, kind);
@@ -110,6 +112,23 @@ export async function buscarDaMeta(kind: "week" | "month", start: string): Promi
 export async function saveMetaLinks(fd: FormData) {
   const sb = await createClient();
   await requireModule(sb, "social");
+  // Proteção: a mesma conta da Meta (por rede) não pode ficar ligada a dois clientes.
+  const ids = [...fd.entries()].filter(([k]) => k.startsWith("link|")).map(([k]) => k.slice(5));
+  const { data: accs } = ids.length ? await sb.from("accounts").select("id,network,clients(name)").in("id", ids) : { data: [] };
+  const info = new Map((accs ?? []).map((a) => [a.id as string, a]));
+  const seen = new Map<string, string>();
+  for (const [k, v] of fd.entries()) {
+    if (!k.startsWith("link|")) continue;
+    const val = String(v).trim();
+    const a = info.get(k.slice(5));
+    if (!val || !a) continue;
+    const key = `${a.network}|${val}`;
+    const cl = Array.isArray(a.clients) ? a.clients[0] : a.clients;
+    const nome = (cl as { name?: string } | null)?.name ?? "Cliente";
+    const antes = seen.get(key);
+    if (antes) redirect(`/meta?metadup=${encodeURIComponent(`${antes} e ${nome}`)}&rede=${encodeURIComponent(String(a.network))}`);
+    seen.set(key, nome);
+  }
   for (const [k, v] of fd.entries()) {
     if (!k.startsWith("link|")) continue;
     const id = k.slice(5);

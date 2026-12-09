@@ -108,6 +108,7 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
     <div className="space-y-5">
       {head}
       <Flash ok={okParam(sp)} />
+      {one(sp.metadup) && box(`Nada foi salvo: a mesma conta do ${one(sp.rede) ?? "Meta"} foi escolhida para ${one(sp.metadup)}. Cada cliente precisa da sua própria conta; ajuste e salve de novo.`, false)}
       {pinBox}
       {pinSection}
       {ytBox}
