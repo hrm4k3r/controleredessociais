@@ -573,3 +573,29 @@ describe("Google Meu Negócio", () => {
     expect(mapGmn(sumSeries({}))).toMatchObject({ views: 0, interactions: 0 });
   });
 });
+
+import { insightsOf, parseReport, variation, type GaData } from "./ga-data";
+describe("Google Analytics (GA4)", () => {
+  it("converte o relatório da API em linhas numéricas", () => {
+    const rows = parseReport({ rows: [{ dimensionValues: [{ value: "mobile" }], metricValues: [{ value: "120" }, { value: "0.61" }] }, { dimensionValues: [{ value: "desktop" }] }] });
+    expect(rows).toEqual([{ d: ["mobile"], m: [120, 0.61] }, { d: ["desktop"], m: [] }]);
+    expect(parseReport(undefined)).toEqual([]);
+  });
+  it("calcula variação e leituras (horário de pico, dia forte, celular, origem)", () => {
+    expect(variation(110, 100)).toBe(10);
+    expect(variation(5, 0)).toBeNull();
+    expect(variation(5, undefined)).toBeNull();
+    const t = { activeUsers: 80, newUsers: 50, sessions: 100, engagedSessions: 60, engagementRate: 0.6, screenPageViews: 200, averageSessionDuration: 70, bounceRate: 0.75, eventCount: 500 };
+    const d: GaData = { period: { start: "2026-12-07", end: "2026-12-13" }, prevPeriod: { start: "2026-11-30", end: "2026-12-06" }, totals: t, prev: null, keyEvents: null,
+      daily: [{ date: "20261207", sessions: 10, users: 8, views: 20 }, { date: "20261208", sessions: 60, users: 50, views: 100 }],
+      hourly: [{ hour: 20, sessions: 40, users: 30 }, { hour: 9, sessions: 10, users: 9 }],
+      devices: [{ name: "mobile", sessions: 70, users: 50 }], channels: [{ name: "Organic Search", sessions: 55, users: 40 }], sources: [], landing: [{ name: "/", sessions: 50, users: 40, engagementRate: 0.5 }], countries: [], cities: [], os: [], browsers: [], userType: [], pages: [], events: [] };
+    const ins = insightsOf(d).join(" | ");
+    expect(ins).toContain("Horário de pico: 20h");
+    expect(ins).toContain("terça");
+    expect(ins).toContain("Celular: 70%");
+    expect(ins).toContain("Organic Search");
+    expect(ins).toContain("rejeição alta");
+    expect(insightsOf({ ...d, totals: { ...t, sessions: 0 } })).toEqual(["Sem visitas no período."]);
+  });
+});

@@ -12,6 +12,8 @@ import { pinterestConfigured } from "@/lib/pinterest";
 import { youtubeConfigured } from "@/lib/youtube";
 import { desconectarConta } from "./actions";
 import { gmnConfigured, gmnToken, listGmnLocations } from "@/lib/gmn";
+import { gaConfigured, gaToken, listGaProperties } from "@/lib/ga";
+import { desconectarGa, saveGaLinks } from "../analytics/actions";
 import { saveMetaLinks } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +35,7 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
   const head = (
     <div>
       <Link href="/cadastros" className="text-sm text-accent underline">← Cadastros</Link>
-      <h1 className="page-title">Ligar contas (Meta, Pinterest, YouTube e Google)</h1>
+      <h1 className="page-title">Ligar contas (Meta, Pinterest, YouTube, Google Meu Negócio e Analytics)</h1>
       <p className="text-sm text-slate-600">Ligue cada conta do cliente ao Instagram/Página (Meta) ou conecte o Pinterest e o YouTube dela. Depois disso, o botão “Buscar das redes” preenche os números.</p>
     </div>
   );
@@ -131,10 +133,66 @@ export default async function LigarMeta({ searchParams }: { searchParams: Promis
     </section>
   ) : null;
 
+  const gaOn = gaConfigured();
+  const gaP = one(sp.ga);
+  const GA_MSG: Record<string, string> = { negado: "Você recusou o acesso no Google.", state: "A conexão expirou ou é inválida. Tente conectar de novo.", codigo: "O Google não devolveu o código de acesso.", semrefresh: "O Google não concedeu o acesso permanente. Remova o app em myaccount.google.com/permissions e conecte de novo." };
+  const gaBox = gaP ? box(gaP === "erro" ? `O Google recusou a conexão: ${one(sp.detalhe) ?? "erro"}` : GA_MSG[gaP] ?? "Não foi possível conectar o Google Analytics.", false) : null;
+  const gaData = gaOn ? await (async () => {
+    const admin = createAdminClient();
+    const { data: conn } = await admin.from("ga_connections").select("organization_id,access_token,refresh_token,expires_at").limit(1).maybeSingle();
+    const { data: linked } = await admin.from("ga_properties").select("client_id,property_id");
+    const cur = new Map((linked ?? []).map((l) => [l.client_id as string, l.property_id as string]));
+    if (!conn) return { connected: false as const, cur, props: [] as { id: string; name: string; account: string }[], error: undefined as string | undefined };
+    const tk = await gaToken(admin, conn as { organization_id: string; access_token: string; refresh_token: string; expires_at: string | null });
+    if (!tk.ok) return { connected: true as const, cur, props: [], error: tk.error };
+    const l = await listGaProperties(tk.token);
+    return l.ok ? { connected: true as const, cur, props: l.properties, error: undefined } : { connected: true as const, cur, props: [], error: l.error };
+  })() : null;
+  const gaSection = gaOn && gaData ? (
+    <section className="card space-y-3">
+      <h2 className="font-bold text-navy">Google Analytics (site)</h2>
+      <p className="text-xs text-slate-500">Uma conexão só, com o login do Google que tem acesso às propriedades GA4 dos clientes (papel de Leitor ou superior). Depois, escolha a propriedade de cada cliente. Os números aparecem em Desempenho → Site (Analytics).</p>
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        {gaData.connected ? <span className="text-green-700">✔ login do Google conectado{gaData.props.length ? ` (${gaData.props.length} propriedade(s) visível(is))` : ""}</span> : <span className="text-slate-500">não conectado</span>}
+        <a href="/api/ga/conectar" className="btn btn-ghost !py-1 text-xs">{gaData.connected ? "Reconectar" : "Conectar"}</a>
+        {gaData.connected && <form action={desconectarGa}><button className="btn btn-ghost !py-1 text-xs">Desconectar</button></form>}
+      </div>
+      {gaData.error && box(`Não consegui listar as propriedades: ${gaData.error}`, false)}
+      {one(sp.gadup) && box(`Nada foi salvo: a mesma propriedade foi escolhida para ${one(sp.gadup)}. Cada cliente precisa da sua.`, false)}
+      {gaData.connected && (
+        <form action={saveGaLinks} className="space-y-2">
+          <table className="w-full"><thead><tr><th className="th">Cliente</th><th className="th">Propriedade GA4</th></tr></thead>
+            <tbody>
+              {(clients ?? []).map((c) => {
+                const cur = gaData.cur.get(c.id as string) ?? "";
+                const guess = cur || gaData.props.find((p) => norm(p.name).includes(norm(c.name as string)) || norm(c.name as string).includes(norm(p.name)))?.id || "";
+                return (
+                  <tr key={c.id as string}>
+                    <td className="td font-medium">{c.name as string}</td>
+                    <td className="td">
+                      <select name={`ga|${c.id}`} defaultValue={guess} className="input">
+                        <option value="">— sem site / não ligar —</option>
+                        {gaData.props.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.account})</option>)}
+                        {cur && !gaData.props.some((p) => p.id === cur) && <option value={cur}>ID {cur} (fora da lista)</option>}
+                      </select>
+                      {!cur && guess && <span className="text-xs text-slate-500">sugerido pelo nome: confira e salve</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody></table>
+          <SubmitButton className="btn btn-accent">Salvar propriedades</SubmitButton>
+        </form>
+      )}
+    </section>
+  ) : null;
+
   return (
     <div className="space-y-5">
       {head}
       <Flash ok={okParam(sp)} />
+      {gaBox}
+      {gaSection}
       {gmnBox}
       {gmnSection}
       {one(sp.metadup) && box(`Nada foi salvo: a mesma conta do ${one(sp.rede) ?? "Meta"} foi escolhida para ${one(sp.metadup)}. Cada cliente precisa da sua própria conta; ajuste e salve de novo.`, false)}
