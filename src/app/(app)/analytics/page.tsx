@@ -54,7 +54,7 @@ function Columns({ title, items }: { title: string; items: { label: string; valu
     <section className="card space-y-2">
       <h3 className="text-sm font-semibold text-navy">{title}</h3>
       <div className="flex h-28 items-end gap-0.5">
-        {items.map((i) => <div key={i.label} className="flex flex-1 flex-col items-center justify-end" title={`${i.label}: ${n0(i.value)} visitas`}><div className="w-full rounded-t bg-accent" style={{ height: `${Math.max(i.value ? 4 : 0, Math.round((i.value / max) * 100))}%` }} /></div>)}
+        {items.map((i) => <div key={i.label} className="flex h-full flex-1 flex-col items-center justify-end" title={`${i.label}: ${n0(i.value)} visitas`}><div className="w-full rounded-t bg-accent" style={{ height: `${Math.max(i.value ? 4 : 0, Math.round((i.value / max) * 100))}%` }} /></div>)}
       </div>
       <div className="flex gap-0.5 text-[10px] text-slate-500">{items.map((i) => <div key={i.label} className="flex-1 text-center">{i.sub ?? i.label}</div>)}</div>
     </section>

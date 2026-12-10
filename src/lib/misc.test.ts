@@ -597,5 +597,8 @@ describe("Google Analytics (GA4)", () => {
     expect(ins).toContain("Organic Search");
     expect(ins).toContain("rejeição alta");
     expect(insightsOf({ ...d, totals: { ...t, sessions: 0 } })).toEqual(["Sem visitas no período."]);
+    const bots = insightsOf({ ...d, countries: [{ name: "United States", sessions: 90, users: 80 }, { name: "Brazil", sessions: 10, users: 8 }], cities: [{ name: "Boardman", sessions: 80, users: 70 }], channels: [{ name: "Direct", sessions: 98, users: 80 }], totals: { ...t, engagementRate: 0.06 } }).join(" | ");
+    expect(bots).toContain("Visitas do Brasil: 10 de 100 (10%)");
+    expect(bots).toContain("robôs");
   });
 });

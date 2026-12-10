@@ -17,6 +17,7 @@ export function parseReport(r?: { rows?: { dimensionValues?: { value: string }[]
   return (r?.rows ?? []).map((x) => ({ d: (x.dimensionValues ?? []).map((v) => v.value), m: (x.metricValues ?? []).map((v) => Number(v.value) || 0) }));
 }
 
+const DATACENTER_CITIES = ["Boardman", "Ashburn", "The Dalles", "Council Bluffs", "Moses Lake", "Singapore"];
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const pctOf = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
@@ -38,6 +39,11 @@ export function insightsOf(d: GaData): string[] {
   const lp = d.landing[0];
   if (lp) out.push(`Página de entrada mais usada: ${lp.name} (${pctOf(lp.sessions, total)}%${lp.engagementRate != null ? `, engajamento ${Math.round(lp.engagementRate * 100)}%` : ""}).`);
   const t = d.totals;
+  const br = d.countries.find((x) => x.name === "Brazil");
+  if (d.countries.length) out.push(`Visitas do Brasil: ${br?.sessions ?? 0} de ${total} (${pctOf(br?.sessions ?? 0, total)}%).`);
+  const direct = d.channels.find((x) => x.name === "Direct")?.sessions ?? 0;
+  const top = d.cities[0]?.name ?? "";
+  if (t && ((t.engagementRate < 0.15 && pctOf(direct, total) >= 90) || (pctOf(direct, total) >= 90 && DATACENTER_CITIES.includes(top)))) out.push("Atenção: o padrão (quase tudo direto, engajamento muito baixo, cidades de data center) sugere tráfego de robôs. Não use esses totais para medir o público real; olhe as visitas do Brasil.");
   if (t && t.bounceRate >= 0.7) out.push(`Taxa de rejeição alta (${Math.round(t.bounceRate * 100)}%): vale revisar a página de entrada e a velocidade do site.`);
   return out;
 }
