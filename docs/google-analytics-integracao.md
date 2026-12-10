@@ -19,3 +19,6 @@ Coleta, por semana (segunda a domingo), os números do site de cada cliente e gu
 - Horas e dias seguem o fuso configurado na propriedade do Google Analytics.
 - Semana em andamento aparece parcial; busque de novo depois do domingo para fechar os números.
 - Propriedades sem eventos-chave configurados não mostram conversões.
+
+## Coleta automática
+Toda segunda-feira, 08:00 em São Paulo, o cron diário de alertas (`/api/cron/task-alerts`, 11:00 UTC) também busca o retrato da semana que acabou de fechar de todas as propriedades ligadas. O resultado aparece no campo `analytics` da resposta do cron. O botão **Buscar** continua valendo para refazer ou para semanas antigas. (Não foi criado um terceiro cron porque o plano permite só dois.)
