@@ -9,7 +9,7 @@ Busca **seguidores, impressões, engajamentos e cliques de saída** de cada cont
 
 ## Configuração única
 1. Criar o app em developers.pinterest.com (com a conta do Pinterest da Rixxer) e obter o **App ID** e o **App secret**.
-2. Cadastrar a **Redirect URI**: `https://SEU-SITE/api/pinterest/callback`.
+2. Cadastrar a **Redirect URI**: `https://hub.rixxer.com.br/api/pinterest/callback`.
 3. Variáveis na Vercel: `PINTEREST_APP_ID`, `PINTEREST_APP_SECRET` (secreto). Redeploy.
 4. Migração `20261208000005_pinterest.sql` no Supabase.
 5. Em Ligar contas, **Conectar** cada conta (a conta precisa estar marcada em Cadastros → Contas).

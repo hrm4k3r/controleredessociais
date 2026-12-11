@@ -6,7 +6,7 @@ Lê, por mês, os números de cada local (loja) do cliente: visualizações (imp
 1. Acesso à API aprovado pelo Google (formulário "Application for Basic API Access" para o projeto do Google Cloud). Sem isso a cota é 0 e as buscas falham.
 2. No projeto: ativar **Business Profile Performance API**, **My Business Account Management API** e **My Business Business Information API**.
 3. Tela de consentimento OAuth: adicionar o escopo `https://www.googleapis.com/auth/business.manage`.
-4. Cliente OAuth (o mesmo do YouTube): adicionar o redirecionamento `https://SEU-SITE/api/gmn/callback`.
+4. Cliente OAuth (o mesmo do YouTube): adicionar o redirecionamento `https://hub.rixxer.com.br/api/gmn/callback`.
 5. Migração `20261208000007_google_meu_negocio.sql` no Supabase.
 6. Variáveis: as mesmas `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (opcional `GMN_REDIRECT_URI`).
 

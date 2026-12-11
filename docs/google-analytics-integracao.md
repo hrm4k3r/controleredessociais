@@ -5,7 +5,7 @@ Coleta, por semana (segunda a domingo), os números do site de cada cliente e gu
 ## Configuração (uma vez)
 1. Google Cloud (projeto Rixxer Hub): ativar **Google Analytics Data API** e **Google Analytics Admin API**.
 2. Tela de consentimento → Acesso a dados: adicionar o escopo `https://www.googleapis.com/auth/analytics.readonly`.
-3. Cliente OAuth (o mesmo do YouTube): adicionar o redirecionamento `https://SEU-SITE/api/ga/callback`.
+3. Cliente OAuth (o mesmo do YouTube): adicionar o redirecionamento `https://hub.rixxer.com.br/api/ga/callback`.
 4. Migração `20261208000008_google_analytics.sql` no Supabase.
 5. Variáveis: as mesmas `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` (opcional `GA_REDIRECT_URI`).
 

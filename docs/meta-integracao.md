@@ -60,6 +60,6 @@ Para cada cliente novo (ou rede nova de um cliente):
 
 ## Teste rápido da conexão
 ```bash
-curl -s -H "Authorization: Bearer SEU_CRON_SECRET" https://SEU-SITE/api/cron/meta-teste
+curl -s -H "Authorization: Bearer SEU_CRON_SECRET" https://hub.rixxer.com.br/api/cron/meta-teste
 ```
 Lista as Páginas e Instagram que o token enxerga e lê os últimos 30 dias, métrica por métrica.
