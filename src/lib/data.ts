@@ -32,7 +32,7 @@ export async function loadDataset(sb: SupabaseClient, clientId?: string): Promis
   const loadResults = (cols: string) => fetchAll<PostResult>((a, b) => sb.from("post_results").select(cols).order("post_id").order("network").range(a, b) as unknown as PromiseLike<{ data: PostResult[] | null; error: { message: string } | null }>);
   const baseResultCols = "post_id,network,views,reach,likes,comments,shares,saves,clicks";
   // Antes da migração de visitas ao perfil/novos seguidores as colunas não existem: cai para as básicas.
-  const results = (await loadResults(`${baseResultCols},profile_visits,follows`).catch(() => loadResults(baseResultCols))).filter((x) => ids.has(x.post_id));
+  const results = (await loadResults(`${baseResultCols},profile_visits,follows,followers_pct`).catch(() => loadResults(`${baseResultCols},profile_visits,follows`).catch(() => loadResults(baseResultCols)))).filter((x) => ids.has(x.post_id));
   const baseCols = "client_id,network,week_start,followers,views,reach,interactions,clicks,learning";
   const load = (cols: string) => fetchAll<WeeklyMetric>((a, b) => byClient(sb.from("weekly_metrics").select(cols)).order("week_start").order("network").range(a, b));
   // Antes da migração dos números do Google as colunas extras não existem: cai para as colunas básicas.

@@ -154,6 +154,22 @@ export function accountRates(ds: Dataset, clientId: string, network: string): nu
   return out;
 }
 
+/** Quem viu: % das visualizações vindas de seguidores, por rede (Instagram/Facebook), ponderada pelas visualizações dos posts da semana. */
+export type AudienceRow = { network: string; followersPct: number; posts: number };
+export function audienceRows(ds: Dataset, clientId: string, week: string): AudienceRow[] {
+  const out: AudienceRow[] = [];
+  const rows = resultRows(ds, clientId, week).filter((r) => r.result?.followers_pct != null && (r.network === "Instagram" || r.network === "Facebook"));
+  for (const network of ["Instagram", "Facebook"]) {
+    const g = rows.filter((r) => r.network === network);
+    if (!g.length) continue;
+    const w = (r: ResultRow) => r.result?.views ?? 0;
+    const total = g.reduce((s, r) => s + w(r), 0);
+    const pct = total > 0 ? g.reduce((s, r) => s + (r.result!.followers_pct as number) * w(r), 0) / total : g.reduce((s, r) => s + (r.result!.followers_pct as number), 0) / g.length;
+    out.push({ network, followersPct: Math.round(pct), posts: g.length });
+  }
+  return out;
+}
+
 export type ReportData = {
   client: Client;
   week: string;
@@ -161,6 +177,8 @@ export type ReportData = {
   networks: NetworkRow[];
   top: ResultRow[];
   adapt: ResultRow | null;
+  /** Seguidores x não seguidores entre quem viu os posts (Instagram/Facebook). */
+  audience: AudienceRow[];
   comment: string;
   nextSteps: string;
   /** Instante (ISO) em que os dados da semana foram coletados; null se não informado. */
@@ -180,6 +198,7 @@ export function buildReport(ds: Dataset, clientId: string, week: string, note?: 
     networks: networkRows(ds, clientId, week),
     top,
     adapt: worst,
+    audience: audienceRows(ds, clientId, week),
     comment: note?.comment ?? "",
     nextSteps: note?.next_steps ?? "",
     collectedAt: note?.collected_at ?? null,

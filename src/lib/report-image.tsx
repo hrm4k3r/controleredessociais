@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fmtColeta, fmtPeriodo } from "./dates";
 import { goalText } from "./calc";
-import type { NetworkRow, ReportData, ResultRow } from "./aggregate";
+import type { AudienceRow, NetworkRow, ReportData, ResultRow } from "./aggregate";
 import { BRAND as BRAND_ID, BrandHeaderArt, BrandStrip } from "./brand-ui";
 
 export const REPORT_W = 1080;
@@ -123,13 +123,37 @@ export function SectionTitle({ text }: { text: string }) {
   return <div style={{ display: "flex", fontSize: 27, fontWeight: 800, color: C.accent, letterSpacing: "1.5px", textTransform: "uppercase" }}>{text}</div>;
 }
 
+export function AudienceBlock({ rows, tight = false }: { rows: AudienceRow[]; tight?: boolean }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <SectionTitle text="Quem viu os posts" />
+      <div style={{ display: "flex", flexDirection: "column", background: C.card, borderRadius: 22, padding: tight ? "8px 26px" : "12px 26px", gap: tight ? 6 : 10 }}>
+        {rows.map((a) => (
+          <div key={a.network} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, fontWeight: 700, color: C.navy }}>
+              <div style={{ display: "flex" }}>{a.network}</div>
+              <div style={{ display: "flex", color: C.muted, fontWeight: 600 }}>{`${a.followersPct}% seguidores · ${100 - a.followersPct}% não seguidores`}</div>
+            </div>
+            <div style={{ display: "flex", height: tight ? 12 : 18, borderRadius: 9, overflow: "hidden", background: C.line }}>
+              <div style={{ display: "flex", width: `${a.followersPct}%`, background: C.accent }} />
+              <div style={{ display: "flex", width: `${100 - a.followersPct}%`, background: "#f59e0b" }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ReportImage({ data }: { data: ReportData }) {
   const { client, summary: s, networks, top, adapt } = data;
+  const audience = data.audience ?? [];
   const lv = levelColors(s.level);
   const compact = networks.length > 2;
   const dense = networks.length > 3;
-  const comment = clip(data.comment.trim(), dense ? 150 : compact ? 170 : 230);
-  const steps = clip(data.nextSteps.trim(), dense ? 130 : compact ? 150 : 200);
+  const tight = dense && audience.length > 0; // 4+ redes e o bloco "quem viu": encurta os textos para tudo caber no Stories
+  const comment = clip(data.comment.trim(), tight ? 105 : dense ? 150 : compact ? 170 : 230);
+  const steps = clip(data.nextSteps.trim(), tight ? 90 : dense ? 130 : compact ? 150 : 200);
   const pctW = Math.min(100, Math.round((s.pct ?? 0) * 100));
   return (
     <div style={{ display: "flex", flexDirection: "column", position: "relative", width: REPORT_W, height: REPORT_H, background: C.bg, fontFamily: "Inter", color: C.text }}>
@@ -171,6 +195,8 @@ export function ReportImage({ data }: { data: ReportData }) {
           {networks.map((n) => (compact ? <NetworkRowCompact key={n.network} n={n} /> : <NetworkCard key={n.network} n={n} />))}
         </div>
 
+        {audience.length > 0 && <AudienceBlock rows={audience} tight={tight} />}
+
         {/* Top 3 */}
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <SectionTitle text="Posts que mais engajaram" />
@@ -179,7 +205,7 @@ export function ReportImage({ data }: { data: ReportData }) {
         </div>
 
         {/* Adaptar */}
-        {adapt && (
+        {adapt && !tight && (
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             <SectionTitle text="Post para adaptar" />
             <PostRow r={adapt} rank="↓" dense={dense} />

@@ -616,3 +616,27 @@ describe("semana padrão das telas de resultado", () => {
     expect(resultWeekParam({ semana: "2026-12-16" }, "semana", at("2026-12-14"))).toBe("2026-12-14");
   });
 });
+
+import { audienceRows } from "./aggregate";
+import { sampleDataset } from "./fixtures/sample";
+describe("quem viu: seguidores x não seguidores", () => {
+  it("pondera pelas visualizações e só considera Instagram/Facebook", () => {
+    const ds = sampleDataset(2);
+    const posts = ds.posts.filter((p) => p.client_id === "c1");
+    const week = "2026-11-16";
+    const inWeek = posts.filter((p) => p.post_date >= week && p.post_date <= "2026-11-22");
+    expect(inWeek.length).toBeGreaterThan(1);
+    ds.results = ds.results.map((r) => ({ ...r, followers_pct: null }));
+    const [a, b] = inWeek;
+    const set = (id: string, net: string, views: number, pct: number) => {
+      const r = ds.results.find((x) => x.post_id === id && x.network === net);
+      if (r) { r.views = views; r.followers_pct = pct; }
+    };
+    set(a.id, "Facebook", 1000, 80);
+    set(b.id, "Facebook", 3000, 40);
+    const rows = audienceRows(ds, "c1", week);
+    const fb = rows.find((r) => r.network === "Facebook");
+    expect(fb?.followersPct).toBe(50); // (80*1000 + 40*3000) / 4000
+    expect(rows.every((r) => r.network === "Instagram" || r.network === "Facebook")).toBe(true);
+  });
+});

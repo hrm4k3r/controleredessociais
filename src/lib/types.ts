@@ -10,6 +10,8 @@ export type PostResult = {
   comments: number | null; shares: number | null; saves: number | null; clicks: number | null;
   /** Visitas ao perfil e novos seguidores vindos do post (colunas novas: podem faltar antes da migração). */
   profile_visits?: number | null; follows?: number | null;
+  /** Instagram/Facebook: % das visualizações vindas de seguidores (0-100). */
+  followers_pct?: number | null;
 };
 export type WeeklyMetric = {
   client_id: string; network: string; week_start: string; followers: number | null; views: number | null;

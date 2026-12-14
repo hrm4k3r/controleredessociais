@@ -16,4 +16,16 @@ describe("relatório stories", () => {
       if (process.env.REPORT_OUT) fs.writeFileSync(`${process.env.REPORT_OUT}/${name}.png`, png);
     }, 30000);
   }
+
+  for (const [name, n, rep] of [["6redes-publico", 6, 1], ["2redes-publico", 2, 1], ["6redes-textolongo-publico", 6, 6]] as const) {
+    it(`renderiza com "quem viu" (${name})`, async () => {
+      const ds = sampleDataset(n);
+      ds.results = ds.results.map((r) => ({ ...r, followers_pct: r.network === "Instagram" ? 62 : r.network === "Facebook" ? 35 : null }));
+      const data = buildReport(ds, "c1", "2026-11-16", { comment: SAMPLE_COMMENT.repeat(rep), next_steps: SAMPLE_STEPS.repeat(rep) });
+      expect(data.audience.length).toBeGreaterThan(0);
+      const png = await renderReportPng(data);
+      expect(png.readUInt32BE(20)).toBe(1920);
+      if (process.env.REPORT_OUT) fs.writeFileSync(`${process.env.REPORT_OUT}/${name}.png`, png);
+    }, 30000);
+  }
 });

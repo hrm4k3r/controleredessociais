@@ -33,12 +33,12 @@ export async function buildTables(sb: SupabaseClient, finance = true): Promise<R
   };
   t.resultados = {
     name: "Resultados dos posts",
-    headers: ["Data do post", "Cliente", "Rede", "Resumo", "Visualizações", "Alcance", "Curtidas", "Comentários", "Compartilhamentos", "Salvamentos", "Visitas ao perfil", "Novos seguidores", "Cliques", "Interações", "Taxa de engajamento"],
+    headers: ["Data do post", "Cliente", "Rede", "Resumo", "Visualizações", "Alcance", "Curtidas", "Comentários", "Compartilhamentos", "Salvamentos", "Visitas ao perfil", "Novos seguidores", "% visualizações de seguidores", "Cliques", "Interações", "Taxa de engajamento"],
     rows: ds.results.map((r) => {
       const p = post.get(r.post_id);
       const inter = interactionsOfPost(r);
       const rate = engagementRate(inter, r.reach);
-      return [p?.post_date ?? "", p ? cname.get(p.client_id) ?? "" : "", r.network, p?.summary ?? "", r.views, r.reach, r.likes, r.comments, r.shares, r.saves, r.profile_visits ?? null, r.follows ?? null, r.clicks, inter, rate == null ? null : Math.round(rate * 10000) / 10000];
+      return [p?.post_date ?? "", p ? cname.get(p.client_id) ?? "" : "", r.network, p?.summary ?? "", r.views, r.reach, r.likes, r.comments, r.shares, r.saves, r.profile_visits ?? null, r.follows ?? null, r.followers_pct ?? null, r.clicks, inter, rate == null ? null : Math.round(rate * 10000) / 10000];
     }),
   };
   t.metricas = {
