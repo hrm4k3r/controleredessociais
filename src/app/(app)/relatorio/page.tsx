@@ -1,7 +1,7 @@
 import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { one, ok as okParam, weekParam } from "@/lib/params";
+import { one, ok as okParam, resultWeekParam } from "@/lib/params";
 import { Flash, WeekBar } from "@/components/ui";
 import { socialClientFilter } from "@/lib/social-clients";
 import { publicLink } from "@/lib/report-data";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Relatorio({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const week = weekParam(sp);
+  const week = resultWeekParam(sp);
   const env = /^\d+-\d+-\d+$/.test(one(sp.env) ?? "") ? one(sp.env)!.split("-") : null;
   const sb = await createClient();
   const onlySocial = await socialClientFilter(sb);

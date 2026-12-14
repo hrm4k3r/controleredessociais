@@ -4,7 +4,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { createClient } from "@/lib/supabase/server";
 import { loadDataset } from "@/lib/data";
 import { addDays, fmtData, spParts, weekEnd } from "@/lib/dates";
-import { ok as okParam, weekParam } from "@/lib/params";
+import { ok as okParam, resultWeekParam } from "@/lib/params";
 import { networkRows, previousMetric } from "@/lib/aggregate";
 import { goalPct } from "@/lib/calc";
 import { Flash, WeekBar, delta, deltaColor, deltaInt, pct } from "@/components/ui";
@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Metricas({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const week = weekParam(sp);
+  const week = resultWeekParam(sp);
   const sb = await createClient();
   const ds = await loadDataset(sb);
   // Hora da coleta por cliente (consulta tolerante: antes da migração a coluna não existe).

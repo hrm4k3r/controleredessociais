@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireModule } from "@/lib/access";
 import { socialClientFilter } from "@/lib/social-clients";
 import { fmtData, weekEnd } from "@/lib/dates";
-import { one, weekParam } from "@/lib/params";
+import { one, resultWeekParam } from "@/lib/params";
 import { WeekBar } from "@/components/ui";
 import SubmitButton from "@/components/SubmitButton";
 import { insightsOf, variation, type GaData, type GaItem } from "@/lib/ga-data";
@@ -64,7 +64,7 @@ function Columns({ title, items }: { title: string; items: { label: string; valu
 /** Site (Google Analytics): retrato semanal de cada cliente, com comparação e leituras para decidir mudanças. */
 export default async function Analytics({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const week = weekParam(sp);
+  const week = resultWeekParam(sp);
   const sb = await createClient();
   const access = await requireModule(sb, "social");
   const onlySocial = await socialClientFilter(sb);

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadDataset } from "@/lib/data";
 import { diaSemana, fmtDiaMes, weekEnd } from "@/lib/dates";
-import { one, ok as okParam, weekParam } from "@/lib/params";
+import { one, ok as okParam, resultWeekParam } from "@/lib/params";
 import { resultRows } from "@/lib/aggregate";
 import { Flash, VerdictBadge, WeekBar, int, pct } from "@/components/ui";
 import { saveResults } from "./actions";
@@ -13,7 +13,7 @@ const COLS = [["views", "Visualiz."], ["reach", "Alcance"], ["likes", "Curtidas"
 
 export default async function Resultados({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const week = weekParam(sp);
+  const week = resultWeekParam(sp);
   const sb = await createClient();
   const ds = await loadDataset(sb);
   const clientId = one(sp.cliente) && ds.clients.some((c) => c.id === one(sp.cliente)) ? one(sp.cliente)! : ds.clients[0]?.id;

@@ -2,7 +2,7 @@ import SubmitButton from "@/components/SubmitButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { one, weekParam } from "@/lib/params";
+import { one, resultWeekParam } from "@/lib/params";
 import { fmtPeriodo } from "@/lib/dates";
 import { buildEmail, emailMode } from "@/lib/email";
 import { ErrorBox } from "@/components/ui";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function Enviar({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const week = weekParam(sp);
+  const week = resultWeekParam(sp);
   const clientId = one(sp.cliente);
   if (!clientId) notFound();
   const sb = await createClient();

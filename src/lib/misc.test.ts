@@ -602,3 +602,17 @@ describe("Google Analytics (GA4)", () => {
     expect(bots).toContain("robôs");
   });
 });
+
+import { resultWeekParam } from "./params";
+describe("semana padrão das telas de resultado", () => {
+  const at = (iso: string) => new Date(`${iso}T15:00:00Z`);
+  it("segunda e terça abrem a semana que fechou; quarta em diante a atual", () => {
+    expect(resultWeekParam({}, "semana", at("2026-12-14"))).toBe("2026-12-07"); // segunda
+    expect(resultWeekParam({}, "semana", at("2026-12-15"))).toBe("2026-12-07"); // terça
+    expect(resultWeekParam({}, "semana", at("2026-12-16"))).toBe("2026-12-14"); // quarta
+    expect(resultWeekParam({}, "semana", at("2026-12-20"))).toBe("2026-12-14"); // domingo
+  });
+  it("?semana= explícito sempre vale", () => {
+    expect(resultWeekParam({ semana: "2026-12-16" }, "semana", at("2026-12-14"))).toBe("2026-12-14");
+  });
+});
