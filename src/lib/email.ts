@@ -117,7 +117,7 @@ export async function monthlyEmailData(sb: SupabaseClient, clientId: string, mon
   if (!report) throw new Error("Cliente não encontrado");
   const ds = await loadDataset(sb, clientId).catch(() => null);
   const c = ds?.clients[0];
-  const deliveries = ds && c ? deliveriesOf(ds.posts, ds.postNetworks, c.id, month, c.weekly_goal) : null;
+  const deliveries = ds && c ? deliveriesOf(ds.posts, ds.postNetworks, c.id, month, c.weekly_goal, ds.results) : null;
   return { report, deliveries, collectedAt: report.note?.collected_at ?? null, pages: monthlyPageCount(report, deliveries) };
 }
 

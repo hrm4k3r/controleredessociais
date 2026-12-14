@@ -14,6 +14,6 @@ export async function loadPlanContext(sb: SupabaseClient, clientId: string, mont
   if (!report.items.some((i) => i.has)) throw new Error("Este mês ainda não tem números lançados. Lance em Fechamento mensal e volte aqui.");
   const ds = await loadDataset(sb, clientId).catch(() => null);
   const c = ds?.clients[0];
-  const deliveries = ds && c ? deliveriesOf(ds.posts, ds.postNetworks, c.id, month, c.weekly_goal) : null;
+  const deliveries = ds && c ? deliveriesOf(ds.posts, ds.postNetworks, c.id, month, c.weekly_goal, ds.results) : null;
   return { report, deliveries, weeklyGoal: c?.weekly_goal ?? 3, networks: report.items.map((i) => i.network) };
 }

@@ -47,7 +47,7 @@ export default async function RelatorioMensal({ searchParams }: { searchParams: 
         const token = tokenOf.get(r.client.id);
         const filled = r.items.some((i) => i.has);
         const cl = ds?.clients.find((x) => x.id === r.client.id);
-        const del = ds && cl ? deliveriesOf(ds.posts, ds.postNetworks, cl.id, month, cl.weekly_goal) : null;
+        const del = ds && cl ? deliveriesOf(ds.posts, ds.postNetworks, cl.id, month, cl.weekly_goal, ds.results) : null;
         const pages = monthlyPageCount(r, del);
         return (
           <div key={r.client.id} className="card space-y-3">

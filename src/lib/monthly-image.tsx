@@ -210,6 +210,23 @@ const deliveriesPage: PageDef = {
         </div>
         {d.byFormat.length > 0 && <Card gap={12}><Title>Por formato</Title><Bars items={d.byFormat} max={maxF} bg={C.accent} /></Card>}
         {d.byNetwork.length > 0 && <Card gap={12}><Title>Por rede</Title><Bars items={d.byNetwork} max={maxN} bg={C.navy2} /></Card>}
+        {d.audience.length > 0 && (
+          <Card gap={10}>
+            <Title>Quem viu os posts</Title>
+            {d.audience.map((a) => (
+              <div key={a.network} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 23, fontWeight: 700, color: C.navy }}>
+                  <div style={{ display: "flex" }}>{a.network}</div>
+                  <div style={{ display: "flex", color: C.muted, fontWeight: 600 }}>{`${a.followersPct}% seguidores · ${100 - a.followersPct}% não seguidores`}</div>
+                </div>
+                <div style={{ display: "flex", height: 18, borderRadius: 9, overflow: "hidden", background: C.line }}>
+                  <div style={{ display: "flex", width: `${a.followersPct}%`, background: C.accent }} />
+                  <div style={{ display: "flex", width: `${100 - a.followersPct}%`, background: "#f59e0b" }} />
+                </div>
+              </div>
+            ))}
+          </Card>
+        )}
         {d.posts.length > 0 && (
           <Card gap={8}>
             <Title>O que foi publicado</Title>
@@ -220,7 +237,7 @@ const deliveriesPage: PageDef = {
                 <div style={{ display: "flex", color: C.muted, fontSize: 19 }}>{clip([p.format, p.networks.join(", ")].filter(Boolean).join(" · "), 30)}</div>
               </div>
             ))}
-            {d.posts.length > 12 && <div style={{ display: "flex", fontSize: 20, fontWeight: 600, color: C.muted }}>{`… e mais ${d.posts.length - 12} publicações`}</div>}
+            {d.posts.length > (12) && <div style={{ display: "flex", fontSize: 20, fontWeight: 600, color: C.muted }}>{`… e mais ${d.posts.length - (12)} publicações`}</div>}
           </Card>
         )}
       </Col>

@@ -51,6 +51,6 @@ export async function monthlyByToken(token: string, month: string): Promise<{ re
   const months = [...new Set(d.rows.map((r) => r.month))].sort().reverse();
   const ds = await loadDataset(sb, data.client_id as string).catch(() => null);
   const c = ds?.clients[0];
-  const deliveries = ds && c ? deliveriesOf(ds.posts, ds.postNetworks, c.id, month, c.weekly_goal) : null;
+  const deliveries = ds && c ? deliveriesOf(ds.posts, ds.postNetworks, c.id, month, c.weekly_goal, ds.results) : null;
   return { report, deliveries, collectedAt: report.note?.collected_at ?? null, months };
 }

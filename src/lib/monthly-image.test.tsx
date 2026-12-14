@@ -37,6 +37,24 @@ describe("relatório mensal (imagens)", () => {
   }, 60_000);
 });
 
+describe("relatório mensal: quem viu os posts", () => {
+  it("soma o mês ponderado pelas visualizações e desenha na página de publicações", async () => {
+    const r = monthlyReport({ id: "c", name: "Atacadão Ferrosul" }, ["Instagram", "Facebook", "Google Meu Negócio"], rows, notes, "2026-10-01");
+    const results = [
+      { post_id: "p1", network: "Instagram", views: 1000, followers_pct: 80 },
+      { post_id: "p2", network: "Instagram", views: 3000, followers_pct: 40 },
+      { post_id: "p2", network: "Facebook", views: 500, followers_pct: 20 },
+      { post_id: "p3", network: "Instagram", views: 100, followers_pct: null },
+      { post_id: "fora", network: "Instagram", views: 9999, followers_pct: 1 }, // post de outro mês/cliente não entra
+    ];
+    const del = deliveriesOf(posts, pn, "c", "2026-10-01", 2, results);
+    expect(del.audience).toEqual([{ network: "Instagram", followersPct: 50, posts: 2 }, { network: "Facebook", followersPct: 20, posts: 1 }]);
+    const png = Buffer.from(await renderMonthlyImage(r, notes[0].collected_at, del, 2).arrayBuffer());
+    expect(png.readUInt32BE(20)).toBe(1920);
+    if (process.env.MONTHLY_PNG_DIR) fs.writeFileSync(`${process.env.MONTHLY_PNG_DIR}/publico.png`, png);
+  }, 60_000);
+});
+
 describe("relatório mensal de conta nova", () => {
   it("não abre com zeros: destaca o Google e explica o ponto de partida", async () => {
     const rowsNew = [

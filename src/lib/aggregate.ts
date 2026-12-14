@@ -1,4 +1,5 @@
 import { addDays, diffDays, weekStart } from "./dates";
+import { audienceOf, type AudienceRow } from "./audience";
 import { engagementRate, goalLevel, goalPct, hasAny, interactionsOfPost, newFollowers, rankDesc, sortByRate, sum, variation, verdict } from "./calc";
 import { isMonthly, type GoalLevel, type Verdict } from "./constants";
 import type { Account, Client, Dataset, Post, PostResult } from "./types";
@@ -154,20 +155,9 @@ export function accountRates(ds: Dataset, clientId: string, network: string): nu
   return out;
 }
 
-/** Quem viu: % das visualizações vindas de seguidores, por rede (Instagram/Facebook), ponderada pelas visualizações dos posts da semana. */
-export type AudienceRow = { network: string; followersPct: number; posts: number };
+/** Quem viu (semana): seguidores x não seguidores por rede, a partir dos posts da semana com resultado lançado. */
 export function audienceRows(ds: Dataset, clientId: string, week: string): AudienceRow[] {
-  const out: AudienceRow[] = [];
-  const rows = resultRows(ds, clientId, week).filter((r) => r.result?.followers_pct != null && (r.network === "Instagram" || r.network === "Facebook"));
-  for (const network of ["Instagram", "Facebook"]) {
-    const g = rows.filter((r) => r.network === network);
-    if (!g.length) continue;
-    const w = (r: ResultRow) => r.result?.views ?? 0;
-    const total = g.reduce((s, r) => s + w(r), 0);
-    const pct = total > 0 ? g.reduce((s, r) => s + (r.result!.followers_pct as number) * w(r), 0) / total : g.reduce((s, r) => s + (r.result!.followers_pct as number), 0) / g.length;
-    out.push({ network, followersPct: Math.round(pct), posts: g.length });
-  }
-  return out;
+  return audienceOf(resultRows(ds, clientId, week).flatMap((r) => (r.result ? [r.result] : [])));
 }
 
 export type ReportData = {

@@ -1,5 +1,6 @@
 import { compare, METRICS, totals, type Line, type Nums } from "./baseline";
 import { engagementRate } from "./calc";
+import { audienceOf, type AudienceRow } from "./audience";
 import { GOOGLE_FIELDS, isMonthly, type GoogleField } from "./constants";
 import { toISOAfterMonths } from "./month-util";
 
@@ -109,14 +110,17 @@ export type Deliveries = {
   total: number; goal: number | null; pct: number | null;
   byFormat: { label: string; n: number }[]; byNetwork: { label: string; n: number }[];
   posts: { date: string; format: string | null; summary: string | null; networks: string[] }[];
+  /** Seguidores x não seguidores entre quem viu os posts do mês (Instagram/Facebook). */
+  audience: AudienceRow[];
 };
 type PostLike = { id: string; post_date: string; client_id: string; status: string; format: string | null; summary: string | null };
 
 /** Posts publicados ("Postado") no mês, com divisão por formato e rede, e a meta proporcional (meta semanal × dias do mês ÷ 7). */
-export function deliveriesOf(posts: PostLike[], postNetworks: { post_id: string; network: string }[], clientId: string, month: string, weeklyGoal: number): Deliveries {
+export function deliveriesOf(posts: PostLike[], postNetworks: { post_id: string; network: string }[], clientId: string, month: string, weeklyGoal: number, results: { post_id: string; network: string; views?: number | null; followers_pct?: number | null }[] = []): Deliveries {
   const [y, m] = month.split("-").map(Number);
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const mine = posts.filter((p) => p.client_id === clientId && p.status === "Postado" && p.post_date.slice(0, 7) === month.slice(0, 7)).sort((a, b) => a.post_date.localeCompare(b.post_date));
+  const mineIds = new Set(mine.map((p) => p.id));
   const nets = (id: string) => postNetworks.filter((pn) => pn.post_id === id).map((pn) => pn.network);
   const tally = (keys: string[]) => {
     const map = new Map<string, number>();
@@ -129,5 +133,6 @@ export function deliveriesOf(posts: PostLike[], postNetworks: { post_id: string;
     byFormat: tally(mine.map((p) => p.format ?? "Sem formato")),
     byNetwork: tally(mine.flatMap((p) => nets(p.id))),
     posts: mine.map((p) => ({ date: p.post_date, format: p.format, summary: p.summary, networks: nets(p.id) })),
+    audience: audienceOf(results.filter((r) => mineIds.has(r.post_id))),
   };
 }

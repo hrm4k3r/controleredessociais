@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fmtColeta, fmtPeriodo } from "./dates";
 import { goalText } from "./calc";
-import type { AudienceRow, NetworkRow, ReportData, ResultRow } from "./aggregate";
+import type { NetworkRow, ReportData, ResultRow } from "./aggregate";
+import type { AudienceRow } from "./audience";
 import { BRAND as BRAND_ID, BrandHeaderArt, BrandStrip } from "./brand-ui";
 
 export const REPORT_W = 1080;
