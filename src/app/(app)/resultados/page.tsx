@@ -65,7 +65,7 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
                     {COLS.map(([f]) => f === "followers_pct" && !AUD_NETS.has(r.network) ? (
                       <td key={f} className="td text-center text-slate-400" title="Só Instagram e Facebook">—</td>
                     ) : (
-                      <td key={f} className="td"><input name={`${k}|${f}`} inputMode="numeric" defaultValue={r.result?.[f] ?? ""} className="input !w-20 !bg-yellow-50 !px-2 text-right" /></td>
+                      <td key={f} className="td"><input name={`${k}|${f}`} inputMode={f === "followers_pct" ? "decimal" : "numeric"} defaultValue={f === "followers_pct" && r.result?.[f] != null ? String(r.result[f]).replace(".", ",") : (r.result?.[f] ?? "")} className="input !w-20 !bg-yellow-50 !px-2 text-right" /></td>
                     ))}
                     <td className="td num">{int(r.interactions)}</td>
                     <td className="td num">{pct(r.rate, 1)}</td>

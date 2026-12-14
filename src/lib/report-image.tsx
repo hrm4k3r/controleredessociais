@@ -4,7 +4,7 @@ import path from "node:path";
 import { fmtColeta, fmtPeriodo } from "./dates";
 import { goalText } from "./calc";
 import type { NetworkRow, ReportData, ResultRow } from "./aggregate";
-import type { AudienceRow } from "./audience";
+import { fmtAudPct, nonFollowers, type AudienceRow } from "./audience";
 import { BRAND as BRAND_ID, BrandHeaderArt, BrandStrip } from "./brand-ui";
 
 export const REPORT_W = 1080;
@@ -133,11 +133,11 @@ export function AudienceBlock({ rows, tight = false }: { rows: AudienceRow[]; ti
           <div key={a.network} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24, fontWeight: 700, color: C.navy }}>
               <div style={{ display: "flex" }}>{a.network}</div>
-              <div style={{ display: "flex", color: C.muted, fontWeight: 600 }}>{`${a.followersPct}% seguidores · ${100 - a.followersPct}% não seguidores`}</div>
+              <div style={{ display: "flex", color: C.muted, fontWeight: 600 }}>{`${fmtAudPct(a.followersPct)} seguidores · ${fmtAudPct(nonFollowers(a.followersPct))} não seguidores`}</div>
             </div>
             <div style={{ display: "flex", height: tight ? 12 : 18, borderRadius: 9, overflow: "hidden", background: C.line }}>
               <div style={{ display: "flex", width: `${a.followersPct}%`, background: C.accent }} />
-              <div style={{ display: "flex", width: `${100 - a.followersPct}%`, background: "#f59e0b" }} />
+              <div style={{ display: "flex", width: `${nonFollowers(a.followersPct)}%`, background: "#f59e0b" }} />
             </div>
           </div>
         ))}

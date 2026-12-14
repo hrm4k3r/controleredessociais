@@ -9,7 +9,11 @@ export function audienceOf(results: Res[]): AudienceRow[] {
     if (!g.length) continue;
     const total = g.reduce((s, r) => s + (r.views ?? 0), 0);
     const pct = total > 0 ? g.reduce((s, r) => s + (r.followers_pct as number) * (r.views ?? 0), 0) / total : g.reduce((s, r) => s + (r.followers_pct as number), 0) / g.length;
-    out.push({ network, followersPct: Math.round(pct), posts: g.length });
+    out.push({ network, followersPct: Math.round(pct * 10) / 10, posts: g.length });
   }
   return out;
 }
+
+/** "86,7%" (uma casa só quando precisa); nãoSeguidores = 100 − seguidores. */
+export const fmtAudPct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+export const nonFollowers = (n: number) => Math.round((100 - n) * 10) / 10;

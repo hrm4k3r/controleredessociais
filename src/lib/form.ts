@@ -5,6 +5,13 @@ export function intField(v: FormDataEntryValue | null | undefined): number | nul
   const n = Math.round(Number(s));
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
+/** Porcentagem com uma casa decimal (aceita vírgula ou ponto): "86,7" -> 86.7; fora de 0-100 ou inválido -> null. */
+export function pctField(v: FormDataEntryValue | null | undefined): number | null {
+  const s = String(v ?? "").trim().replace("%", "").replace(",", ".");
+  if (s === "") return null;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0 ? Math.min(100, Math.round(n * 10) / 10) : null;
+}
 export function moneyField(v: FormDataEntryValue | null | undefined): number | null {
   const s = String(v ?? "").trim().replace(/[R$\s]/g, "");
   if (s === "") return null;

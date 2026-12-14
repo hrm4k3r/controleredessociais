@@ -1,3 +1,4 @@
+import { fmtAudPct, nonFollowers } from "./audience";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 import { fmtColeta, fmtDiaMes } from "./dates";
@@ -217,11 +218,11 @@ const deliveriesPage: PageDef = {
               <div key={a.network} style={{ display: "flex", flexDirection: "column", gap: 5 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 23, fontWeight: 700, color: C.navy }}>
                   <div style={{ display: "flex" }}>{a.network}</div>
-                  <div style={{ display: "flex", color: C.muted, fontWeight: 600 }}>{`${a.followersPct}% seguidores · ${100 - a.followersPct}% não seguidores`}</div>
+                  <div style={{ display: "flex", color: C.muted, fontWeight: 600 }}>{`${fmtAudPct(a.followersPct)} seguidores · ${fmtAudPct(nonFollowers(a.followersPct))} não seguidores`}</div>
                 </div>
                 <div style={{ display: "flex", height: 18, borderRadius: 9, overflow: "hidden", background: C.line }}>
                   <div style={{ display: "flex", width: `${a.followersPct}%`, background: C.accent }} />
-                  <div style={{ display: "flex", width: `${100 - a.followersPct}%`, background: "#f59e0b" }} />
+                  <div style={{ display: "flex", width: `${nonFollowers(a.followersPct)}%`, background: "#f59e0b" }} />
                 </div>
               </div>
             ))}

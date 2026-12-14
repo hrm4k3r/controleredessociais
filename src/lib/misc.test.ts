@@ -640,3 +640,19 @@ describe("quem viu: seguidores x não seguidores", () => {
     expect(rows.every((r) => r.network === "Instagram" || r.network === "Facebook")).toBe(true);
   });
 });
+
+import { pctField } from "./form";
+import { fmtAudPct, nonFollowers } from "./audience";
+describe("porcentagem com decimal", () => {
+  it("aceita vírgula/ponto, limita a 0-100 e formata em pt-BR", () => {
+    expect(pctField("86,7")).toBe(86.7);
+    expect(pctField("86.7%")).toBe(86.7);
+    expect(pctField("100")).toBe(100);
+    expect(pctField("140")).toBe(100);
+    expect(pctField("")).toBeNull();
+    expect(pctField("abc")).toBeNull();
+    expect(fmtAudPct(86.7)).toBe("86,7%");
+    expect(fmtAudPct(87)).toBe("87%");
+    expect(nonFollowers(86.7)).toBe(13.3);
+  });
+});

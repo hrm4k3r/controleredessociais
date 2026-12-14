@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { intField } from "@/lib/form";
+import { intField, pctField } from "@/lib/form";
 
 const FIELDS = ["views", "reach", "likes", "comments", "shares", "saves", "profile_visits", "follows", "followers_pct", "clicks"] as const;
 
@@ -15,8 +15,7 @@ export async function saveResults(fd: FormData) {
   for (const key of keys) {
     const [post_id, network] = key.split("|");
     const row: Record<string, unknown> = { post_id, network, updated_at: new Date().toISOString() };
-    for (const f of FIELDS) row[f] = intField(fd.get(`r|${key}|${f}`));
-    if (typeof row.followers_pct === "number") row.followers_pct = Math.min(100, row.followers_pct); // é uma porcentagem
+    for (const f of FIELDS) row[f] = f === "followers_pct" ? pctField(fd.get(`r|${key}|${f}`)) : intField(fd.get(`r|${key}|${f}`));
     if (FIELDS.every((f) => row[f] == null)) await sb.from("post_results").delete().eq("post_id", post_id).eq("network", network);
     else upserts.push(row);
   }
