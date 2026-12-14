@@ -41,7 +41,7 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
       {postedWithoutNets.length > 0 && (
         <div className="rounded-lg border border-yellow-300 bg-yellow-50 p-3 text-sm">
           {postedWithoutNets.length} post(s) “Postado” sem rede marcada não aparecem aqui:{" "}
-          {postedWithoutNets.map((p) => <Link key={p.id} href={`/postagens/${p.id}`} className="mr-2 font-semibold underline">{fmtDiaMes(p.post_date)} {p.summary ?? ""}</Link>)}
+          {postedWithoutNets.map((p) => <Link key={p.id} href={`/postagens/${p.id}`} target="_blank" rel="noopener noreferrer" className="mr-2 font-semibold underline">{fmtDiaMes(p.post_date)} {p.summary ?? ""}</Link>)}
         </div>
       )}
       <form action={saveResults}>
@@ -58,7 +58,7 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
                 return (
                   <tr key={k} className={r.alert ? "bg-red-50/50" : ""}>
                     <td className="td whitespace-nowrap">{diaSemana(r.post.post_date)} {fmtDiaMes(r.post.post_date)}</td>
-                    <td className="td max-w-52 truncate" title={r.post.summary ?? ""}><Link href={`/postagens/${r.post.id}`} className="underline">{r.post.summary || "(sem resumo)"}</Link></td>
+                    <td className="td max-w-52 truncate" title={r.post.summary ?? ""}><Link href={`/postagens/${r.post.id}`} target="_blank" rel="noopener noreferrer" className="underline">{r.post.summary || "(sem resumo)"} <span aria-hidden>↗</span></Link></td>
                     <td className="td font-medium">{r.network}</td>
                     <td className="td">{r.post.format ?? "—"}</td>
                     {COLS.map(([f]) => (
