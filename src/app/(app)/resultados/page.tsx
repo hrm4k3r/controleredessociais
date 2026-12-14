@@ -59,7 +59,7 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
                   <tr key={k} className={r.alert ? "bg-red-50/50" : ""}>
                     <td className="td whitespace-nowrap">{diaSemana(r.post.post_date)} {fmtDiaMes(r.post.post_date)}</td>
                     <td className="td max-w-52 truncate" title={r.post.summary ?? ""}><Link href={`/postagens/${r.post.id}`} target="_blank" rel="noopener noreferrer" className="underline">{r.post.summary || "(sem resumo)"} <span aria-hidden>↗</span></Link></td>
-                    <td className="td font-medium">{r.network}</td>
+                    <td className="td font-medium">{r.network}{/^https?:\/\//i.test(r.post.link ?? "") && <a href={r.post.link!} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs font-semibold text-accent underline">Ver publicação ↗</a>}</td>
                     <td className="td">{r.post.format ?? "—"}</td>
                     {COLS.map(([f]) => (
                       <td key={f} className="td"><input name={`${k}|${f}`} inputMode="numeric" defaultValue={r.result?.[f] ?? ""} className="input !w-20 !bg-yellow-50 !px-2 text-right" /></td>
