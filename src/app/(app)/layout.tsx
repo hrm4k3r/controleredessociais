@@ -10,7 +10,7 @@ import PomodoroDock from "@/components/PomodoroDock";
 const NAV: NavEntry[] = [
   ["/", "Painel"],
   { label: "Conteúdo", items: [["/postagens", "Postagens"], ["/tarefas", "Tarefas"]] },
-  { label: "Desempenho", items: [["/metricas", "Métricas semanais"], ["/mensal", "Fechamento mensal"], ["/mensal/relatorio", "Relatório mensal"], ["/analytics", "Site (Analytics)"], ["/resultados", "Resultados"], ["/evolucao", "Evolução"], ["/relatorio", "Relatório"]] },
+  { label: "Desempenho", items: [["/metricas", "Métricas semanais"], ["/relatorio", "Relatório semanal"], ["/mensal", "Fechamento mensal"], ["/mensal/relatorio", "Relatório mensal"], ["/resultados", "Resultado dos posts"], ["/analytics", "Site (Analytics)"], ["/evolucao", "Evolução"]] },
   ["/cadastros", "Cadastros"],
 ];
 
