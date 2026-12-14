@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { intField } from "@/lib/form";
 
-const FIELDS = ["views", "reach", "likes", "comments", "shares", "saves", "clicks"] as const;
+const FIELDS = ["views", "reach", "likes", "comments", "shares", "saves", "profile_visits", "follows", "clicks"] as const;
 
 export async function saveResults(fd: FormData) {
   const sb = await createClient();

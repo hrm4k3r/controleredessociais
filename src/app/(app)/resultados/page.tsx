@@ -9,7 +9,7 @@ import { Flash, VerdictBadge, WeekBar, int, pct } from "@/components/ui";
 import { saveResults } from "./actions";
 
 export const dynamic = "force-dynamic";
-const COLS = [["views", "Visualiz."], ["reach", "Alcance"], ["likes", "Curtidas"], ["comments", "Coment."], ["shares", "Compart."], ["saves", "Salvam."], ["clicks", "Cliques"]] as const;
+const COLS = [["views", "Visualiz."], ["reach", "Alcance"], ["likes", "Curtidas"], ["comments", "Coment."], ["shares", "Compart."], ["saves", "Salvam."], ["profile_visits", "Visitas ao perfil"], ["follows", "Novos seguid."], ["clicks", "Cliques"]] as const;
 
 export default async function Resultados({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -47,19 +47,19 @@ export default async function Resultados({ searchParams }: { searchParams: Promi
       <form action={saveResults}>
         <input type="hidden" name="back" value={back} />
         <div className="card overflow-x-auto !p-0">
-          <table className="w-full min-w-[1150px]">
+          <table className="w-full min-w-[1400px]">
             <thead><tr>
               {["Data", "Post", "Rede", "Formato", ...COLS.map((c) => c[1]), "Interações", "Engaj.", "Rank sem.", "Veredito", "Alerta"].map((h) => <th key={h} className="th">{h}</th>)}
             </tr></thead>
             <tbody>
-              {rows.length === 0 && <tr><td colSpan={16} className="td text-slate-500">Nenhum post “Postado” com rede marcada nesta semana.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={18} className="td text-slate-500">Nenhum post “Postado” com rede marcada nesta semana.</td></tr>}
               {rows.map((r) => {
                 const k = `r|${r.post.id}|${r.network}`;
                 return (
                   <tr key={k} className={r.alert ? "bg-red-50/50" : ""}>
                     <td className="td whitespace-nowrap">{diaSemana(r.post.post_date)} {fmtDiaMes(r.post.post_date)}</td>
                     <td className="td max-w-52 truncate" title={r.post.summary ?? ""}><Link href={`/postagens/${r.post.id}`} target="_blank" rel="noopener noreferrer" className="underline">{r.post.summary || "(sem resumo)"} <span aria-hidden>↗</span></Link></td>
-                    <td className="td font-medium">{r.network}{/^https?:\/\//i.test(r.post.link ?? "") && <a href={r.post.link!} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs font-semibold text-accent underline">Ver publicação ↗</a>}</td>
+                    <td className="td font-medium">{r.network}{/^https?:\/\//i.test(r.post.link ?? "") && <a href={r.post.link!} target="_blank" rel="noopener noreferrer" className="mt-1 block whitespace-nowrap text-xs font-semibold text-accent underline">Ver publicação ↗</a>}</td>
                     <td className="td">{r.post.format ?? "—"}</td>
                     {COLS.map(([f]) => (
                       <td key={f} className="td"><input name={`${k}|${f}`} inputMode="numeric" defaultValue={r.result?.[f] ?? ""} className="input !w-20 !bg-yellow-50 !px-2 text-right" /></td>

@@ -8,6 +8,8 @@ export type PostNetwork = { post_id: string; network: string };
 export type PostResult = {
   post_id: string; network: string; views: number | null; reach: number | null; likes: number | null;
   comments: number | null; shares: number | null; saves: number | null; clicks: number | null;
+  /** Visitas ao perfil e novos seguidores vindos do post (colunas novas: podem faltar antes da migração). */
+  profile_visits?: number | null; follows?: number | null;
 };
 export type WeeklyMetric = {
   client_id: string; network: string; week_start: string; followers: number | null; views: number | null;
