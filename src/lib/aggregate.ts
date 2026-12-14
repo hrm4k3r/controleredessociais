@@ -119,7 +119,8 @@ export function resultRows(ds: Dataset, clientId: string, week: string): ResultR
   for (const p of posts) {
     const marked = new Set(ds.postNetworks.filter((pn) => pn.post_id === p.id).map((pn) => pn.network));
     const withResult = ds.results.filter((r) => r.post_id === p.id).map((r) => r.network);
-    for (const network of new Set([...marked, ...withResult])) {
+    // Google Meu Negócio não tem insights por post (só dado mensal): fica fora do resultado dos posts.
+    for (const network of new Set([...marked, ...withResult].filter((n) => !isMonthly(n)))) {
       const result = ds.results.find((r) => r.post_id === p.id && r.network === network) ?? null;
       const interactions = result ? interactionsOfPost(result) : null;
       const rate = result ? engagementRate(interactions, result.reach) : null;
