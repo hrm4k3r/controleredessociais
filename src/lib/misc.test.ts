@@ -656,3 +656,47 @@ describe("porcentagem com decimal", () => {
     expect(nonFollowers(86.7)).toBe(13.3);
   });
 });
+
+import { classify, listNameFromFile, parseCsv, parseProspects, phoneKind, whatsappLink } from "./prospeccao";
+const CSV = [
+  "Nome da empresa;Endereço completo;Bairro;Nota no Google;Número de avaliações;Telefone;WhatsApp;Instagram;Site oficial;Tipo de negócio;Público-alvo aparente;Pontos fortes;Pontos fracos;Presença digital;Responde avaliações no Google",
+  'Eletricista 24H José Adriano;"São Lourenço - MG, 37470-000 (Plus Code VWMX+XP; sem rua)";Não informado;5,0;30;(35) 99958-5260;Não confirmado (nº de celular);https://www.instagram.com/eletricista_joseadriano;Não (o link de site aponta para o Instagram);Eletricista autônomo;Residências;Preço justo;Nenhuma reclamação;Médio;Não',
+  "Casal eletricista;R. José Simeão Dutra, 1506;Nossa Senhora de Lourdes;5,0;10;(35) 98885-7792;Não confirmado;Não;Não;Eletricistas;Residências;Qualidade;Nenhuma;Fraco;Sim",
+  "Auto Elétrica Elson;R. Ministro, 96;Madureira;4,3;18;(35) 3331-2535;Não (fixo);Não;Não;Autoelétrica;Donos;Educado;3 notas baixas;Fraco;Não",
+  'Élcio F Maciel;R. Mal. Floriano, 173;Não informado;1,0;1;"(35) 3331-2535 (mesmo número da Auto Elétrica Elson; provavelmente errado)";Não (fixo);Não;Não;Eletricista;Residências;—;Única avaliação diz que o número não é do Élcio (cadastro desatualizado);Fraco;Não',
+  "Tec Ar;Av. Damião, 787;Não informado;4,7;58;(35) 3332-6008;Não (fixo);Não (tem Facebook: https://www.facebook.com/1.refrigeracaotecar);Não (o link de site aponta para o Facebook);Oficina;Motoristas;Atendimento;Reclamações;Médio;Sim",
+  "JF Engenharia;R. Barão;Não informado;Sem avaliações;0;(35) 99223-4240;Não confirmado;Não;https://jf-engenharia.vercel.app/;Engenharia;Obras;Site próprio;Sem avaliações;Fraco;Sem avaliações para responder",
+].join("\n");
+describe("prospecção (CSV e cores)", () => {
+  const r = parseProspects(CSV);
+  const by = (n: string) => r.rows.find((x) => x.name.startsWith(n))!;
+  it("lê ; com aspas e normaliza os campos", () => {
+    expect(r.error).toBeUndefined();
+    expect(r.rows).toHaveLength(6);
+    expect(by("Eletricista 24H").address).toContain("Plus Code VWMX+XP; sem rua"); // ; dentro de aspas
+    expect(by("Eletricista 24H")).toMatchObject({ phone: "(35) 99958-5260", rating: 5, reviews: 30, presence: "medio", responds_reviews: "nao", instagram: "https://www.instagram.com/eletricista_joseadriano", website: null });
+    expect(by("Tec Ar").facebook).toBe("https://www.facebook.com/1.refrigeracaotecar");
+    expect(by("JF").website).toBe("https://jf-engenharia.vercel.app/");
+    expect(by("JF")).toMatchObject({ rating: null, responds_reviews: "sem" });
+    expect(by("Élcio").phone).toBe("(35) 3331-2535");
+    expect(parseCsv("a,b\n1,2").length).toBe(2);
+  });
+  it("classifica em verde/amarelo/vermelho", () => {
+    expect(classify(by("Casal")).color).toBe("verde");            // celular + fraca + sem IG/site
+    expect(classify(by("JF")).color).toBe("verde");
+    expect(classify(by("Eletricista 24H")).color).toBe("amarelo"); // tem Instagram, presença média
+    expect(classify(by("Auto Elétrica Elson")).color).toBe("amarelo"); // fixo nunca chega a verde
+    expect(classify(by("Élcio")).color).toBe("vermelho");          // cadastro errado
+    expect(classify({ ...by("Casal"), phone: null }).color).toBe("vermelho");
+  });
+  it("links de contato e nome da lista", () => {
+    expect(phoneKind("(35) 99958-5260")).toBe("celular");
+    expect(phoneKind("(35) 3331-2535")).toBe("fixo");
+    expect(whatsappLink("(35) 99958-5260")).toBe("https://wa.me/5535999585260");
+    expect(whatsappLink("(35) 3331-2535")).toBeNull();
+    expect(listNameFromFile("prospeccao_eletricistas_sao_lourenco.csv")).toBe("Eletricistas Sao Lourenco");
+  });
+  it("erro claro sem a coluna do nome", () => {
+    expect(parseProspects("x;y\n1;2").error).toMatch(/nome da empresa/i);
+  });
+});
