@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ErrorBox } from "@/components/ui";
 import { one } from "@/lib/params";
@@ -89,17 +90,18 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
       </form>
 
       <div className="card !p-0 overflow-x-auto">
-        <table className="w-full min-w-[1500px]">
-          <thead><tr>{["Cor", "Empresa", "Nota", "Contato", "Por que essa cor", "Análise e mensagem", "Acompanhamento"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+        <table className="w-full min-w-[1200px]">
+          <thead><tr>{["Cor", "Empresa", "Nota", "Contato", "Por que essa cor", "Acompanhamento"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className="td text-slate-500">{all.length === 0 ? "Nenhuma empresa ainda. Importe um CSV acima." : "Nenhuma empresa com esses filtros."}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="td text-slate-500">{all.length === 0 ? "Nenhuma empresa ainda. Importe um CSV acima." : "Nenhuma empresa com esses filtros."}</td></tr>}
             {rows.map((r) => {
               const canPitch = !!r.phone && !hasWrongData(r.weaknesses);
               const an = analyze(r), msg = canPitch ? buildMessage(r) : "";
               const wa = whatsappLink(r.phone, msg || undefined), tel = telLink(r.phone);
               const late = r.next_contact && r.next_contact <= today && open(r);
               return (
-                <tr key={r.id} className="align-top">
+                <Fragment key={r.id}>
+                <tr className="align-top border-b-0">
                   <td className="td"><span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold ${BADGE[r.color]}`}><span className={`h-2.5 w-2.5 rounded-full ${DOT[r.color]}`} />{COLOR_LABEL[r.color]}</span></td>
                   <td className="td max-w-64">
                     <div className="font-semibold">{r.name}</div>
@@ -122,26 +124,6 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
                     {r.weaknesses && <div className="mt-1"><b>Pontos fracos:</b> {r.weaknesses}</div>}
                     {r.strengths && <div className="mt-1"><b>Pontos fortes:</b> {r.strengths}</div>}
                   </td>
-                  <td className="td max-w-80 text-xs">
-                    <details>
-                      <summary className="cursor-pointer font-semibold text-navy">{canPitch ? "Ver análise e mensagem" : "Ver análise"}</summary>
-                      <div className="mt-2 space-y-2">
-                        <div className={an.fit === "fora" ? "font-semibold text-amber-600" : "font-semibold text-green-500"}>{FIT_LABEL[an.fit]}</div>
-                        {an.positives.length > 0 && <div><b>Pontos positivos</b><ul className="list-disc pl-4">{an.positives.map((x) => <li key={x}>{x}</li>)}</ul></div>}
-                        {an.improvements.length > 0 && <div><b>Pontos de melhora</b><ul className="list-disc pl-4">{an.improvements.map((x) => <li key={x}>{x}</li>)}</ul></div>}
-                        <div className="text-slate-500">{canPitch ? an.approach : "Contato sem telefone ou com dado errado: não abordar."}</div>
-                        {canPitch && (
-                          <>
-                            <textarea readOnly rows={12} value={msg} className="input w-full text-xs" aria-label="Mensagem pronta" />
-                            <div className="flex flex-wrap items-center gap-3">
-                              <CopyButton text={msg} />
-                              {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-green-400 underline">Enviar no WhatsApp ↗</a>}
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </details>
-                  </td>
                   <td className="td min-w-72">
                     <form action={salvarContato} className="space-y-1">
                       <input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
@@ -157,6 +139,31 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
                     </form>
                   </td>
                 </tr>
+                  <tr className="align-top">
+                    <td colSpan={6} className="td !pt-0 text-xs">
+                      <details>
+                        <summary className="cursor-pointer font-semibold text-navy">{canPitch ? "Ver análise e mensagem" : "Ver análise"}</summary>
+                        <div className="mt-2 grid gap-4 md:grid-cols-2">
+                          <div className="space-y-2">
+                            <div className={an.fit === "fora" ? "font-semibold text-amber-600" : "font-semibold text-green-500"}>{FIT_LABEL[an.fit]}</div>
+                            {an.positives.length > 0 && <div><b>Pontos positivos</b><ul className="list-disc pl-4">{an.positives.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+                            {an.improvements.length > 0 && <div><b>Pontos de melhora</b><ul className="list-disc pl-4">{an.improvements.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+                            <div className="text-slate-500">{canPitch ? an.approach : "Contato sem telefone ou com dado errado: não abordar."}</div>
+                          </div>
+                          {canPitch && (
+                            <div className="space-y-2">
+                              <textarea readOnly rows={14} value={msg} className="input w-full text-xs" aria-label="Mensagem pronta" />
+                              <div className="flex flex-wrap items-center gap-3">
+                                <CopyButton text={msg} />
+                                {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-green-400 underline">Enviar no WhatsApp ↗</a>}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </details>
+                    </td>
+                  </tr>
+                </Fragment>
               );
             })}
           </tbody>
