@@ -49,6 +49,7 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
   const rows = base.filter((r) => !cor || r.color === cor)
     .sort((a, b) => COLOR_ORDER[a.color] - COLOR_ORDER[b.color] || b.score - a.score || a.name.localeCompare(b.name));
   const today = todayISO();
+  const due = all.filter((r) => r.next_contact && r.next_contact <= today && open(r)).sort((a, b) => a.next_contact!.localeCompare(b.next_contact!));
   const keep = new URLSearchParams(Object.entries({ cor, status, lista, encaixe, q }).filter(([, v]) => v) as [string, string][]).toString();
   const back = `/prospeccao${keep ? `?${keep}` : ""}`;
   const erro = one(sp.erro);
@@ -77,6 +78,29 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
         </form>
       </details>
 
+      {due.length > 0 && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-3 text-sm">
+          <div className="font-semibold text-amber-300">Retornos para fazer: {due.length}</div>
+          <ul className="mt-2 space-y-1">
+            {due.map((r) => {
+              const w = whatsappLink(r.phone), t = telLink(r.phone);
+              const days = Math.round((Date.parse(today) - Date.parse(r.next_contact!)) / 86400000);
+              return (
+                <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-semibold">{r.name}</span>
+                  <span className={days > 0 ? "text-red-400" : "text-amber-300"}>{days > 0 ? `atrasado ${days} dia(s) (${fmtData(r.next_contact!)})` : "hoje"}</span>
+                  {r.notes && <span className="text-xs text-slate-500">{r.notes}</span>}
+                  <span className="flex gap-3 text-xs font-semibold">
+                    {w && <a href={w} target="_blank" rel="noopener noreferrer" className="text-green-400 underline">WhatsApp ↗</a>}
+                    {t && <a href={t} className="underline">Ligar</a>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <form method="get" className="flex flex-wrap items-center gap-2">
         <select name="lista" defaultValue={lista} className="input !w-auto" aria-label="Lista"><option value="">Todas as listas</option>{lists.map((l) => <option key={l} value={l}>{l}</option>)}</select>
         <select name="cor" defaultValue={cor} className="input !w-auto" aria-label="Cor"><option value="">Todas as cores</option>{(["verde", "amarelo", "vermelho"] as Color[]).map((c) => <option key={c} value={c}>{COLOR_LABEL[c]}</option>)}</select>
@@ -89,11 +113,11 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
         </div>
       </form>
 
-      <div className="card !p-0 overflow-x-auto">
-        <table className="w-full min-w-[1200px]">
-          <thead><tr>{["Cor", "Empresa", "Nota", "Contato", "Por que essa cor", "Acompanhamento"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
-          <tbody>
-            {rows.length === 0 && <tr><td colSpan={6} className="td text-slate-500">{all.length === 0 ? "Nenhuma empresa ainda. Importe um CSV acima." : "Nenhuma empresa com esses filtros."}</td></tr>}
+      <div className="card !p-0 md:overflow-x-auto max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+        <table className="w-full max-md:block md:min-w-[1200px]">
+          <thead className="max-md:hidden"><tr>{["Cor", "Empresa", "Nota", "Contato", "Por que essa cor", "Acompanhamento"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+          <tbody className="max-md:block">
+            {rows.length === 0 && <tr className="max-md:block"><td colSpan={6} className="td text-slate-500 max-md:block">{all.length === 0 ? "Nenhuma empresa ainda. Importe um CSV acima." : "Nenhuma empresa com esses filtros."}</td></tr>}
             {rows.map((r) => {
               const canPitch = !!r.phone && !hasWrongData(r.weaknesses);
               const an = analyze(r), msg = canPitch ? buildMessage(r) : "";
@@ -101,15 +125,15 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
               const late = r.next_contact && r.next_contact <= today && open(r);
               return (
                 <Fragment key={r.id}>
-                <tr className="align-top border-b-0">
-                  <td className="td"><span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold ${BADGE[r.color]}`}><span className={`h-2.5 w-2.5 rounded-full ${DOT[r.color]}`} />{COLOR_LABEL[r.color]}</span></td>
-                  <td className="td max-w-64">
+                <tr className="align-top border-b-0 max-md:mt-3 max-md:block max-md:rounded-t-xl max-md:border max-md:border-b-0 max-md:border-line max-md:bg-surface max-md:px-1 max-md:pt-2">
+                  <td className="td max-md:block max-md:border-b-0 max-md:py-1"><span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold ${BADGE[r.color]}`}><span className={`h-2.5 w-2.5 rounded-full ${DOT[r.color]}`} />{COLOR_LABEL[r.color]}</span></td>
+                  <td className="td max-w-64 max-md:block max-md:max-w-none max-md:border-b-0 max-md:py-1">
                     <div className="font-semibold">{r.name}</div>
                     <div className="text-xs text-slate-500">{[r.kind, r.neighborhood, r.list_name].filter(Boolean).join(" · ")}</div>
                     {r.address && <div className="text-xs text-slate-500">{r.address}</div>}
                   </td>
-                  <td className="td whitespace-nowrap">{r.rating != null ? `★ ${String(r.rating).replace(".", ",")}` : "—"}<div className="text-xs text-slate-500">{r.reviews != null ? `${r.reviews} aval.` : "sem aval."}</div></td>
-                  <td className="td whitespace-nowrap text-sm">
+                  <td className="td whitespace-nowrap max-md:block max-md:border-b-0 max-md:py-1">{r.rating != null ? `★ ${String(r.rating).replace(".", ",")}` : "—"}<div className="text-xs text-slate-500">{r.reviews != null ? `${r.reviews} aval.` : "sem aval."}</div></td>
+                  <td className="td whitespace-nowrap text-sm max-md:block max-md:whitespace-normal max-md:border-b-0 max-md:py-1">
                     {r.phone ? <div>{r.phone} <span className="text-xs text-slate-500">({phoneKind(r.phone)})</span></div> : <div className="text-slate-500">sem telefone</div>}
                     <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold">
                       {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="text-green-400 underline">WhatsApp ↗</a>}
@@ -119,12 +143,12 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
                       {r.website && <a href={r.website} target="_blank" rel="noopener noreferrer" className="underline">Site ↗</a>}
                     </div>
                   </td>
-                  <td className="td max-w-72 text-xs text-slate-500">
+                  <td className="td max-w-72 text-xs text-slate-500 max-md:block max-md:max-w-none max-md:border-b-0 max-md:py-1">
                     <ul className="list-disc pl-4">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
                     {r.weaknesses && <div className="mt-1"><b>Pontos fracos:</b> {r.weaknesses}</div>}
                     {r.strengths && <div className="mt-1"><b>Pontos fortes:</b> {r.strengths}</div>}
                   </td>
-                  <td className="td min-w-72">
+                  <td className="td min-w-72 max-md:block max-md:min-w-0 max-md:border-b-0 max-md:py-1">
                     <form action={salvarContato} className="space-y-1">
                       <input type="hidden" name="id" value={r.id} /><input type="hidden" name="back" value={back} />
                       <div className="flex gap-2">
@@ -139,8 +163,8 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
                     </form>
                   </td>
                 </tr>
-                  <tr className="align-top">
-                    <td colSpan={6} className="td !pt-0 text-xs">
+                  <tr className="align-top max-md:block max-md:rounded-b-xl max-md:border max-md:border-t-0 max-md:border-line max-md:bg-surface max-md:px-1 max-md:pb-2">
+                    <td colSpan={6} className="td !pt-0 text-xs max-md:block max-md:border-b-0">
                       <details>
                         <summary className="cursor-pointer font-semibold text-navy">{canPitch ? "Ver análise e mensagem" : "Ver análise"}</summary>
                         <div className="mt-2 grid gap-4 md:grid-cols-2">
