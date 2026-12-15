@@ -164,10 +164,13 @@ export function classify(p: Scorable): Scored {
   if (!p.website) { score += 1; reasons.push("sem site próprio (+1)"); }
   if (p.responds_reviews === "nao") { score += 1; reasons.push("não responde avaliações (+1)"); }
   // Contato que o próprio Google aponta como errado/desatualizado: não adianta abordar.
-  if (/n[uú]mero n[aã]o [eé]|desatualizad|errad/i.test(p.weaknesses ?? "")) return { color: "vermelho", score, reasons: [...reasons, "cadastro com dado errado: contato não confiável"] };
+  if (hasWrongData(p.weaknesses)) return { color: "vermelho", score, reasons: [...reasons, "cadastro com dado errado: contato não confiável"] };
   const color: Color = score >= 7 && kind === "celular" ? "verde" : score >= 4 ? "amarelo" : "vermelho";
   return { color, score, reasons };
 }
+
+/** Pontos fracos que dizem que o telefone/endereço do cadastro está errado ou desatualizado. */
+export const hasWrongData = (weaknesses: string | null | undefined) => /n[uú]mero n[aã]o [eé]|desatualizad|errad|n[aã]o est[aá] mais nesse/i.test(weaknesses ?? "");
 
 export const COLOR_ORDER: Record<Color, number> = { verde: 0, amarelo: 1, vermelho: 2 };
 export const COLOR_LABEL: Record<Color, string> = { verde: "Verde", amarelo: "Amarelo", vermelho: "Vermelho" };

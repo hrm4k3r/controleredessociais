@@ -2,8 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { ErrorBox } from "@/components/ui";
 import { one } from "@/lib/params";
 import { fmtData, todayISO } from "@/lib/dates";
-import { COLOR_LABEL, COLOR_ORDER, STATUSES, classify, phoneKind, telLink, whatsappLink, type Color, type ProspectInput, type Status } from "@/lib/prospeccao";
+import { COLOR_LABEL, COLOR_ORDER, STATUSES, classify, hasWrongData, phoneKind, telLink, whatsappLink, type Color, type ProspectInput, type Status } from "@/lib/prospeccao";
+import { FIT_LABEL, analyze, buildMessage, fitOf } from "@/lib/prospeccao-msg";
 import { importarCsv, salvarContato } from "./actions";
+import CopyButton from "./CopyButton";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,7 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
   const cor = one(sp.cor) ?? "";
   const status = one(sp.status) ?? "abertos";
   const lista = one(sp.lista) ?? "";
+  const encaixe = one(sp.encaixe) ?? "";
   const q = (one(sp.q) ?? "").trim().toLowerCase();
   const sb = await createClient();
   const { data, error } = await sb.from("prospects").select(COLS).limit(5000);
@@ -39,13 +42,13 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
   const all = ((data ?? []) as Row[]).map((r) => ({ ...r, ...classify(r) }));
   const lists = [...new Set(all.map((r) => r.list_name))].sort();
   const open = (r: Row) => r.status !== "fechado" && r.status !== "descartado";
-  const base = all.filter((r) => (!lista || r.list_name === lista) && (status === "todos" ? true : status === "abertos" ? open(r) : r.status === status)
+  const base = all.filter((r) => (!lista || r.list_name === lista) && (!encaixe || fitOf(r) === encaixe) && (status === "todos" ? true : status === "abertos" ? open(r) : r.status === status)
     && (!q || `${r.name} ${r.neighborhood ?? ""} ${r.kind ?? ""}`.toLowerCase().includes(q)));
   const counts = (c: Color) => base.filter((r) => r.color === c).length;
   const rows = base.filter((r) => !cor || r.color === cor)
     .sort((a, b) => COLOR_ORDER[a.color] - COLOR_ORDER[b.color] || b.score - a.score || a.name.localeCompare(b.name));
   const today = todayISO();
-  const keep = new URLSearchParams(Object.entries({ cor, status, lista, q }).filter(([, v]) => v) as [string, string][]).toString();
+  const keep = new URLSearchParams(Object.entries({ cor, status, lista, encaixe, q }).filter(([, v]) => v) as [string, string][]).toString();
   const back = `/prospeccao${keep ? `?${keep}` : ""}`;
   const erro = one(sp.erro);
   const novos = one(sp.novos);
@@ -76,6 +79,7 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
       <form method="get" className="flex flex-wrap items-center gap-2">
         <select name="lista" defaultValue={lista} className="input !w-auto" aria-label="Lista"><option value="">Todas as listas</option>{lists.map((l) => <option key={l} value={l}>{l}</option>)}</select>
         <select name="cor" defaultValue={cor} className="input !w-auto" aria-label="Cor"><option value="">Todas as cores</option>{(["verde", "amarelo", "vermelho"] as Color[]).map((c) => <option key={c} value={c}>{COLOR_LABEL[c]}</option>)}</select>
+        <select name="encaixe" defaultValue={encaixe} className="input !w-auto" aria-label="Encaixe no Mestre Já"><option value="">Todos os encaixes</option><option value="sim">{FIT_LABEL.sim}</option><option value="talvez">{FIT_LABEL.talvez}</option><option value="fora">{FIT_LABEL.fora}</option></select>
         <select name="status" defaultValue={status} className="input !w-auto" aria-label="Situação"><option value="abertos">Em aberto</option>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}<option value="todos">Todos</option></select>
         <input name="q" defaultValue={q} placeholder="Buscar nome, bairro ou tipo" className="input !w-64" />
         <button className="btn btn-ghost">Filtrar</button>
@@ -85,12 +89,14 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
       </form>
 
       <div className="card !p-0 overflow-x-auto">
-        <table className="w-full min-w-[1200px]">
-          <thead><tr>{["Cor", "Empresa", "Nota", "Contato", "Por que essa cor", "Acompanhamento"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+        <table className="w-full min-w-[1500px]">
+          <thead><tr>{["Cor", "Empresa", "Nota", "Contato", "Por que essa cor", "Análise e mensagem", "Acompanhamento"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={6} className="td text-slate-500">{all.length === 0 ? "Nenhuma empresa ainda. Importe um CSV acima." : "Nenhuma empresa com esses filtros."}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={7} className="td text-slate-500">{all.length === 0 ? "Nenhuma empresa ainda. Importe um CSV acima." : "Nenhuma empresa com esses filtros."}</td></tr>}
             {rows.map((r) => {
-              const wa = whatsappLink(r.phone), tel = telLink(r.phone);
+              const canPitch = !!r.phone && !hasWrongData(r.weaknesses);
+              const an = analyze(r), msg = canPitch ? buildMessage(r) : "";
+              const wa = whatsappLink(r.phone, msg || undefined), tel = telLink(r.phone);
               const late = r.next_contact && r.next_contact <= today && open(r);
               return (
                 <tr key={r.id} className="align-top">
@@ -115,6 +121,26 @@ export default async function Prospeccao({ searchParams }: { searchParams: Promi
                     <ul className="list-disc pl-4">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
                     {r.weaknesses && <div className="mt-1"><b>Pontos fracos:</b> {r.weaknesses}</div>}
                     {r.strengths && <div className="mt-1"><b>Pontos fortes:</b> {r.strengths}</div>}
+                  </td>
+                  <td className="td max-w-80 text-xs">
+                    <details>
+                      <summary className="cursor-pointer font-semibold text-navy">{canPitch ? "Ver análise e mensagem" : "Ver análise"}</summary>
+                      <div className="mt-2 space-y-2">
+                        <div className={an.fit === "fora" ? "font-semibold text-amber-600" : "font-semibold text-green-500"}>{FIT_LABEL[an.fit]}</div>
+                        {an.positives.length > 0 && <div><b>Pontos positivos</b><ul className="list-disc pl-4">{an.positives.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+                        {an.improvements.length > 0 && <div><b>Pontos de melhora</b><ul className="list-disc pl-4">{an.improvements.map((x) => <li key={x}>{x}</li>)}</ul></div>}
+                        <div className="text-slate-500">{canPitch ? an.approach : "Contato sem telefone ou com dado errado: não abordar."}</div>
+                        {canPitch && (
+                          <>
+                            <textarea readOnly rows={12} value={msg} className="input w-full text-xs" aria-label="Mensagem pronta" />
+                            <div className="flex flex-wrap items-center gap-3">
+                              <CopyButton text={msg} />
+                              {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className="font-semibold text-green-400 underline">Enviar no WhatsApp ↗</a>}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </details>
                   </td>
                   <td className="td min-w-72">
                     <form action={salvarContato} className="space-y-1">
