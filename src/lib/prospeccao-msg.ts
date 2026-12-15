@@ -105,7 +105,9 @@ export function buildMessage(p: Src): string {
     lines.push(`Podemos ajudar a melhorar isso! Cuidamos da presença digital de negócios de São Lourenço. Se quiser, te explico como funciona numa conversa rápida.`);
   } else {
     lines.push(
-      `Podemos ajudar a melhorar isso! Estamos reunindo os profissionais de São Lourenço no *Mestre Já*, um app em que os moradores encontram ${specialty(p.kind) === "profissional" ? "eletricista, encanador, pintor e outros serviços" : `${specialty(p.kind)} e outros serviços`} e pedem atendimento direto pelo celular, com nota e avaliações reais. Para o morador é grátis.`,
+      "Podemos ajudar a melhorar isso! E uma outra opção que pode ser boa para você é o cadastro no *Mestre Já*: estamos reunindo os profissionais de São Lourenço nesse app, e isso dá visibilidade ao seu trabalho.",
+      "",
+      `Os moradores encontram ${specialty(p.kind) === "profissional" ? "eletricista, encanador, pintor e outros serviços" : `${specialty(p.kind)} e outros serviços`} e pedem atendimento direto pelo celular, vendo a nota e as avaliações reais de cada profissional. Para o morador é grátis, e você passa a ser encontrado por quem está procurando o seu serviço na hora.`,
       ...(a.fit === "talvez" ? ["Se vocês também atendem residências, é uma boa vitrine."] : []),
       "", `Quer fazer o seu cadastro? É rápido: ${MESTREJA_URL}`,
     );

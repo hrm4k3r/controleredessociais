@@ -24,7 +24,8 @@ describe("prospecção: encaixe, análise e mensagem", () => {
     expect(m).not.toContain("Única avaliação");
     expect(m).toContain("• um Instagram");
     expect(m).toContain("• responder as avaliações");
-    expect(m).toContain("*Mestre Já*");
+    expect(m).toContain("uma outra opção que pode ser boa para você é o cadastro no *Mestre Já*");
+    expect(m).toContain("visibilidade");
     expect(m).toContain(MESTREJA_URL);
   });
   it("poucas avaliações: não elogia a nota e sugere pedir avaliações", () => {
