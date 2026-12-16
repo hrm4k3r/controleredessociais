@@ -68,3 +68,22 @@ describe("volta para a lista de Postagens com os filtros", () => {
       expect(safePostagensBack(bad)).toBeNull();
   });
 });
+
+describe("exceção por cliente nas redes semanais", () => {
+  afterEach(() => { process.env.WEEKLY_NETWORKS = "todas"; delete process.env.WEEKLY_NETWORKS_CLIENTES; });
+  it("Rixxer vê Instagram e YouTube; os demais, só Instagram", () => {
+    delete process.env.WEEKLY_NETWORKS; // padrão: Instagram
+    expect(weeklyNetworkOk("YouTube", "Rixxer")).toBe(true);
+    expect(weeklyNetworkOk("Instagram", "rixxer")).toBe(true);
+    expect(weeklyNetworkOk("TikTok", "Rixxer")).toBe(false);
+    expect(weeklyNetworkOk("YouTube", "Lavanderia Mundial")).toBe(false);
+    expect(weeklyNetworkOk("Instagram", "Lavanderia Mundial")).toBe(true);
+  });
+  it("variável WEEKLY_NETWORKS_CLIENTES troca a exceção", () => {
+    delete process.env.WEEKLY_NETWORKS;
+    process.env.WEEKLY_NETWORKS_CLIENTES = "Rixxer=todas;Paradise Sup & Surf=Instagram|Facebook";
+    expect(weeklyNetworkOk("TikTok", "Rixxer")).toBe(true);
+    expect(weeklyNetworkOk("Facebook", "Paradise Sup & Surf")).toBe(true);
+    expect(weeklyNetworkOk("Facebook", "Outro")).toBe(false);
+  });
+});

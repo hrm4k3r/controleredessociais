@@ -23,7 +23,7 @@ export function buildWeeklyIdeasPrompt(ds: Dataset, clientId: string, week: stri
   if (!client) throw new Error("Cliente não encontrado.");
   const report = buildReport(ds, clientId, week, note ?? undefined);
   const next = addDays(week, 7), nextEnd = addDays(next, 6);
-  const nets = ds.accounts.filter((a) => a.client_id === clientId && weeklyNetworkOk(a.network)).map((a) => a.network);
+  const nets = ds.accounts.filter((a) => a.client_id === clientId && weeklyNetworkOk(a.network, client.name)).map((a) => a.network);
   const L: string[] = [];
 
   L.push(`Cliente: ${client.name}. Semana analisada: ${fmtPeriodo(week)}. Semana a planejar: ${fmtPeriodo(next)} (de ${fmtData(next)} ${diaSemana(next)} a ${fmtData(nextEnd)} ${diaSemana(nextEnd)}).`);

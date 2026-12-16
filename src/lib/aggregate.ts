@@ -8,11 +8,16 @@ import type { Account, Client, Dataset, Post, PostResult } from "./types";
  * Redes que entram nos números semanais e no resultado dos posts. Temporário: enquanto a coleta das demais contas não é automática,
  * só o Instagram é lançado e entra no relatório semanal. Troque pela variável WEEKLY_NETWORKS ("Instagram,Facebook" ou "todas") sem mexer no código.
  */
-export function weeklyNetworkOk(network: string): boolean {
+export function weeklyNetworkOk(network: string, clientName?: string): boolean {
+  const all = (raw: string) => !raw || /^(todas|\*)$/i.test(raw);
+  const has = (list: string, sep: RegExp) => list.split(sep).map((x) => x.trim().toLowerCase()).includes(network.toLowerCase());
+  // Exceção por cliente: WEEKLY_NETWORKS_CLIENTES="Rixxer=Instagram|YouTube;Outro=todas". Padrão: a Rixxer (conta própria, coleta automática) vê Instagram e YouTube.
+  const perClient = (process.env.WEEKLY_NETWORKS_CLIENTES ?? "Rixxer=Instagram|YouTube").split(";").map((x) => x.split("=")).find(([n]) => n?.trim().toLowerCase() === (clientName ?? "").trim().toLowerCase());
+  if (perClient && perClient[1] != null) { const l = perClient[1].trim(); return all(l) || has(l, /\|/); }
   const raw = (process.env.WEEKLY_NETWORKS ?? "Instagram").trim();
-  if (!raw || /^(todas|\*)$/i.test(raw)) return true;
-  return raw.split(",").map((x) => x.trim().toLowerCase()).includes(network.toLowerCase());
+  return all(raw) || has(raw, /,/);
 }
+const nameOf = (ds: Dataset, clientId: string) => ds.clients.find((c) => c.id === clientId)?.name;
 
 export const isPosted = (p: Post) => p.status === "Postado";
 
@@ -53,7 +58,7 @@ export function previousMetric(ds: Dataset, clientId: string, network: string, w
 }
 
 export function networkRows(ds: Dataset, clientId: string, week: string): NetworkRow[] {
-  return ds.accounts.filter((a) => a.client_id === clientId && weeklyNetworkOk(a.network)).map((a) => {
+  return ds.accounts.filter((a) => a.client_id === clientId && weeklyNetworkOk(a.network, nameOf(ds, clientId))).map((a) => {
     const cur = ds.metrics.find((m) => m.client_id === clientId && m.network === a.network && m.week_start === week);
     const prev = previousMetric(ds, clientId, a.network, week);
     return {
@@ -130,7 +135,7 @@ export function resultRows(ds: Dataset, clientId: string, week: string): ResultR
     const marked = new Set(ds.postNetworks.filter((pn) => pn.post_id === p.id).map((pn) => pn.network));
     const withResult = ds.results.filter((r) => r.post_id === p.id).map((r) => r.network);
     // Google Meu Negócio não tem insights por post (só dado mensal): fica fora do resultado dos posts.
-    for (const network of new Set([...marked, ...withResult].filter((n) => !isMonthly(n) && weeklyNetworkOk(n)))) {
+    for (const network of new Set([...marked, ...withResult].filter((n) => !isMonthly(n) && weeklyNetworkOk(n, nameOf(ds, clientId))))) {
       const result = ds.results.find((r) => r.post_id === p.id && r.network === network) ?? null;
       const interactions = result ? interactionsOfPost(result) : null;
       const rate = result ? engagementRate(interactions, result.reach) : null;
