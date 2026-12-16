@@ -46,7 +46,7 @@ type Channels = { items?: { id: string; snippet?: { title?: string }; statistics
 export const fetchChannel = (token: string) => googleGet<Channels>("https://www.googleapis.com/youtube/v3/channels", token, { part: "snippet,statistics", mine: "true" });
 
 type Report = { columnHeaders?: { name: string }[]; rows?: number[][] };
-/** YouTube: inscritos atuais + visualizações, interações (gostei + comentários + compartilhamentos) e espectadores únicos do período. Cliques não existem no YouTube. */
+/** YouTube: inscritos atuais + visualizações e interações (gostei + comentários + compartilhamentos) do período. Alcance (espectadores únicos) e cliques não existem na API. */
 export async function collectYoutube(token: string, win: Window): Promise<MetaNumbers> {
   const values: MetaNumbers["values"] = {};
   const notes: string[] = [];
@@ -59,13 +59,7 @@ export async function collectYoutube(token: string, win: Window): Promise<MetaNu
   const row = r.ok ? r.data.rows?.[0] : undefined;
   if (row) { values.views = row[0] ?? 0; values.interactions = (row[1] ?? 0) + (row[2] ?? 0) + (row[3] ?? 0); }
   else notes.push(r.ok ? "análises: o YouTube não devolveu linhas no período (0 visualizações?)" : `análises: ${r.error}`);
-  // Espectadores únicos (alcance): a API só entrega "uniques" no relatório por dia ou mês (dimensions=day), nunca como total do período.
-  // Somamos os dias: quem assistiu em dois dias conta duas vezes, então pode superestimar um pouco (o Studio calcula o período inteiro).
-  const u = await googleGet<Report>("https://youtubeanalytics.googleapis.com/v2/reports", token, { ids: "channel==MINE", startDate: win.start, endDate: win.end, metrics: "uniques", dimensions: "day" });
-  const days = u.ok ? u.data.rows : undefined;
-  if (days && days.length) {
-    values.reach = days.reduce((s, r) => s + (r[1] ?? 0), 0);
-    notes.push("YouTube, alcance: soma dos espectadores únicos de cada dia (quem viu em mais de um dia conta de novo; o Studio pode mostrar um pouco menos).");
-  } else notes.push(`alcance (espectadores únicos) não veio da API${u.ok ? " (sem linhas no período)" : `: ${u.error}`}; lance à mão`);
+  // Alcance (espectadores únicos): a YouTube Analytics API não tem essa métrica ("uniques" retorna erro 400 de identificador desconhecido). Lançar à mão.
+  notes.push("YouTube, alcance: a API do YouTube não entrega espectadores únicos. Lance do Studio (Insights → aba Público → Espectadores únicos, período da semana).");
   return { values, notes };
 }

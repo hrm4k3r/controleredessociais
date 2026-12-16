@@ -1,6 +1,6 @@
 # Integração com o YouTube
 
-Busca **inscritos, visualizações, interações e espectadores únicos** de cada canal e preenche as telas de métricas (mesmo botão **"Buscar das redes"** da Meta e do Pinterest). Nada é salvo sozinho.
+Busca **inscritos, visualizações e interações** de cada canal e preenche as telas de métricas (mesmo botão **"Buscar das redes"** da Meta e do Pinterest). Nada é salvo sozinho.
 
 ## Como funciona
 - Login **Google (OAuth) por canal**: cada canal é conectado uma vez em **Cadastros → Ligar contas → YouTube → Conectar**. O Google pede para escolher a conta e o **canal** (use o login que administra o canal).
@@ -22,7 +22,7 @@ Busca **inscritos, visualizações, interações e espectadores únicos** de cad
 | Seguidores | inscritos atuais (se o canal não ocultar) |
 | Visualizações | `views` |
 | Interações | `likes` + `comments` + `shares` |
-| Alcance | soma diária de `uniques` (espectadores únicos por dia; a API não entrega o total do período). Pode superestimar um pouco, porque quem assiste em dois dias conta duas vezes; senão, lançar à mão |
+| Alcance | **manual**: a API do YouTube não tem espectadores únicos (a métrica `uniques` dá erro 400). Lançar do Studio → Insights → Público |
 | Cliques/visitas | não existe no YouTube |
 
 ## Limites
