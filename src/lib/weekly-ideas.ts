@@ -1,7 +1,7 @@
 // Pedido semanal para o Claude: resultado da semana → ideias de post para a semana seguinte (texto para copiar e colar, sem API).
 import { FORMAT_SEP } from "./format";
 import { DEFAULT_FORMATS, DEFAULT_THEMES } from "./constants";
-import { audienceRows, buildReport, networkRows, resultRows, postsOfWeek } from "./aggregate";
+import { audienceRows, buildReport, networkRows, resultRows, postsOfWeek, weeklyNetworkOk } from "./aggregate";
 import { fmtAudPct, nonFollowers } from "./audience";
 import { addDays, diaSemana, fmtData, fmtPeriodo } from "./dates";
 import { datasDoMes } from "./datas-importantes";
@@ -23,7 +23,7 @@ export function buildWeeklyIdeasPrompt(ds: Dataset, clientId: string, week: stri
   if (!client) throw new Error("Cliente não encontrado.");
   const report = buildReport(ds, clientId, week, note ?? undefined);
   const next = addDays(week, 7), nextEnd = addDays(next, 6);
-  const nets = ds.accounts.filter((a) => a.client_id === clientId).map((a) => a.network);
+  const nets = ds.accounts.filter((a) => a.client_id === clientId && weeklyNetworkOk(a.network)).map((a) => a.network);
   const L: string[] = [];
 
   L.push(`Cliente: ${client.name}. Semana analisada: ${fmtPeriodo(week)}. Semana a planejar: ${fmtPeriodo(next)} (de ${fmtData(next)} ${diaSemana(next)} a ${fmtData(nextEnd)} ${diaSemana(nextEnd)}).`);

@@ -31,3 +31,30 @@ describe("pedido semanal de ideias de post", () => {
     expect(() => buildWeeklyIdeasPrompt(ds, "x", "2026-12-07")).toThrow("Cliente não encontrado.");
   });
 });
+
+import { afterEach } from "vitest";
+import { networkRows, resultRows, weeklyNetworkOk } from "./aggregate";
+
+describe("restrição temporária das redes semanais", () => {
+  const two: Dataset = {
+    ...ds,
+    accounts: [...ds.accounts, { id: "a2", client_id: "c1", network: "TikTok" }],
+    postNetworks: [...ds.postNetworks, { post_id: "p1", network: "TikTok" }],
+    results: [...ds.results, { post_id: "p1", network: "TikTok", views: 5, reach: 5, likes: 1, comments: 0, shares: 0, saves: 0, clicks: null }],
+  };
+  afterEach(() => { process.env.WEEKLY_NETWORKS = "todas"; });
+  it("padrão: só Instagram nos números e nos resultados dos posts", () => {
+    delete process.env.WEEKLY_NETWORKS;
+    expect(weeklyNetworkOk("Instagram")).toBe(true);
+    expect(weeklyNetworkOk("TikTok")).toBe(false);
+    expect(networkRows(two, "c1", "2026-12-07").map((r) => r.network)).toEqual(["Instagram"]);
+    expect(resultRows(two, "c1", "2026-12-07").map((r) => r.network)).toEqual(["Instagram"]);
+    expect(buildWeeklyIdeasPrompt(two, "c1", "2026-12-07")).not.toContain("TikTok");
+  });
+  it("WEEKLY_NETWORKS libera outras redes ou todas", () => {
+    process.env.WEEKLY_NETWORKS = "Instagram, TikTok";
+    expect(networkRows(two, "c1", "2026-12-07").map((r) => r.network)).toEqual(["Instagram", "TikTok"]);
+    process.env.WEEKLY_NETWORKS = "todas";
+    expect(weeklyNetworkOk("YouTube")).toBe(true);
+  });
+});
