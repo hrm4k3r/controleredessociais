@@ -58,3 +58,13 @@ describe("restrição temporária das redes semanais", () => {
     expect(weeklyNetworkOk("YouTube")).toBe(true);
   });
 });
+
+import { safePostagensBack } from "./params";
+describe("volta para a lista de Postagens com os filtros", () => {
+  it("aceita só /postagens com semana e cliente", () => {
+    expect(safePostagensBack("/postagens?semana=2026-12-14&cliente=a1b2-c3")).toBe("/postagens?semana=2026-12-14&cliente=a1b2-c3");
+    expect(safePostagensBack("/postagens")).toBe("/postagens");
+    for (const bad of ["https://evil.com", "//evil.com", "/outra?x=1", "/postagens/../x", "/postagens?x=<a>", null, undefined, 5])
+      expect(safePostagensBack(bad)).toBeNull();
+  });
+});

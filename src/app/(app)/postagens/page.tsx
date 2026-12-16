@@ -14,6 +14,7 @@ export default async function Postagens({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const week = weekParam(sp);
   const clientFilter = one(sp.cliente) ?? "";
+  const back = `/postagens?semana=${week}${clientFilter ? `&cliente=${encodeURIComponent(clientFilter)}` : ""}`;
   const sb = await createClient();
   const [ds, lists] = await Promise.all([loadDataset(sb), loadLists(sb)]);
   const nameOf = new Map(ds.clients.map((c) => [c.id, c.name]));
@@ -37,7 +38,7 @@ export default async function Postagens({ searchParams }: { searchParams: Promis
       <details className="card" open={posts.length === 0}>
         <summary className="cursor-pointer font-semibold text-navy">+ Novo post</summary>
         <div className="mt-4">
-          <PostForm action={savePost} clients={ds.clients} accountsByClient={accountsByClient} formats={lists.formats} themes={lists.themes} today={today >= week && today <= end ? today : week} defaultClientId={clientFilter || undefined} />
+          <PostForm action={savePost} clients={ds.clients} accountsByClient={accountsByClient} formats={lists.formats} themes={lists.themes} today={today >= week && today <= end ? today : week} defaultClientId={clientFilter || undefined} back={back} />
         </div>
       </details>
 
@@ -72,7 +73,7 @@ export default async function Postagens({ searchParams }: { searchParams: Promis
                 <td className="td"><StatusSelect id={p.id} status={p.status} /></td>
                 <td className="td whitespace-nowrap">
                   {p.link && <a href={p.link} target="_blank" rel="noopener noreferrer" className="mr-3 text-accent underline">link</a>}
-                  <Link href={`/postagens/${p.id}`} className="font-semibold text-navy underline">editar</Link>
+                  <Link href={`/postagens/${p.id}?voltar=${encodeURIComponent(back)}`} className="font-semibold text-navy underline">editar</Link>
                 </td>
               </tr>
             ))}

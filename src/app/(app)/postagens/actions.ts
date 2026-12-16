@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isValidISO, weekStart } from "@/lib/dates";
 import { STATUSES } from "@/lib/constants";
+import { safePostagensBack } from "@/lib/params";
 
 const txt = (fd: FormData, k: string) => {
   const v = String(fd.get(k) ?? "").trim();
@@ -34,6 +35,14 @@ export async function savePost(fd: FormData) {
     if (error) throw new Error(error.message);
   }
   revalidatePath("/", "layout");
+  const back = safePostagensBack(fd.get("back"));
+  if (back) {
+    const [path, qs] = back.split("?");
+    const q = new URLSearchParams(qs ?? "");
+    if (!id) q.set("semana", weekStart(post_date)); // post novo: vai para a semana dele, mantendo o cliente filtrado
+    q.set("ok", "1");
+    redirect(`${path}?${q.toString()}`);
+  }
   redirect(`/postagens?semana=${weekStart(post_date)}&ok=1`);
 }
 
@@ -43,6 +52,8 @@ export async function deletePost(fd: FormData) {
   const { error } = await sb.from("posts").delete().eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/", "layout");
+  const back = safePostagensBack(fd.get("back"));
+  if (back) { const [path, qs] = back.split("?"); const q = new URLSearchParams(qs ?? ""); q.set("ok", "1"); redirect(`${path}?${q.toString()}`); }
   redirect("/postagens?ok=1");
 }
 

@@ -16,9 +16,11 @@ type Props = {
   initial?: { id?: string; post_date: string; client_id: string; status: string; format: string | null; theme: string | null; summary: string | null; link: string | null; notes: string | null; networks: string[] };
   submitLabel?: string;
   defaultClientId?: string;
+  /** Lista de Postagens (com semana e cliente filtrados) para onde voltar depois de salvar. */
+  back?: string;
 };
 
-export default function PostForm({ action, clients, accountsByClient, formats, themes, today, initial, submitLabel = "Salvar post", defaultClientId }: Props) {
+export default function PostForm({ action, clients, accountsByClient, formats, themes, today, initial, submitLabel = "Salvar post", defaultClientId, back }: Props) {
   const [clientId, setClientId] = useState(initial?.client_id ?? defaultClientId ?? clients[0]?.id ?? "");
   const [sel, setSel] = useState<string[]>(initial?.networks ?? []);
   const [format, setFormat] = useState(initial?.format ?? "");
@@ -28,6 +30,7 @@ export default function PostForm({ action, clients, accountsByClient, formats, t
   return (
     <form action={action} className="space-y-4">
       {initial?.id && <input type="hidden" name="id" value={initial.id} />}
+      {back && <input type="hidden" name="back" value={back} />}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label className="label">Data</label>
