@@ -39,7 +39,7 @@ export async function savePost(fd: FormData) {
   if (back) {
     const [path, qs] = back.split("?");
     const q = new URLSearchParams(qs ?? "");
-    if (!id) q.set("semana", weekStart(post_date)); // post novo: vai para a semana dele, mantendo o cliente filtrado
+    if (!id) { q.set("semana", weekStart(post_date)); q.delete("dia"); q.delete("atrasados"); } // post novo: vai para a semana dele (sem filtro de dia), mantendo cliente e situação
     q.set("ok", "1");
     redirect(`${path}?${q.toString()}`);
   }

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { loadDataset, loadLists } from "@/lib/data";
-import { diaSemana, fmtDiaMes, todayISO, weekEnd } from "@/lib/dates";
+import { addDays, diaSemana, fmtData, fmtDiaMes, isValidISO, todayISO, weekEnd, weekStart } from "@/lib/dates";
+import { STATUSES } from "@/lib/constants";
+import DateInput from "@/components/DateInput";
 import { one, ok as okParam, weekParam } from "@/lib/params";
 import { Flash, WeekBar } from "@/components/ui";
 import PostForm from "@/components/PostForm";
@@ -12,20 +14,37 @@ import { savePost } from "./actions";
 
 export default async function Postagens({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const week = weekParam(sp);
+  const today = todayISO();
+  const tomorrow = addDays(today, 1);
+  const diaRaw = one(sp.dia);
+  const dia = isValidISO(diaRaw) ? diaRaw : "";
+  const week = dia ? weekStart(dia) : weekParam(sp);
   const clientFilter = one(sp.cliente) ?? "";
-  const back = `/postagens?semana=${week}${clientFilter ? `&cliente=${encodeURIComponent(clientFilter)}` : ""}`;
+  const situacaoRaw = one(sp.situacao) ?? "";
+  const situacao = (STATUSES as readonly string[]).includes(situacaoRaw) ? situacaoRaw : "";
+  const atrasados = one(sp.atrasados) === "1";
+  const url = (o: Record<string, string | undefined>) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(o)) if (v) q.set(k, v);
+    return `/postagens?${q.toString()}`;
+  };
+  const base = { cliente: clientFilter, situacao };
+  const back = url({ ...base, semana: week, dia, atrasados: atrasados ? "1" : "" });
   const sb = await createClient();
   const [ds, lists] = await Promise.all([loadDataset(sb), loadLists(sb)]);
   const nameOf = new Map(ds.clients.map((c) => [c.id, c.name]));
   const accountsByClient: Record<string, string[]> = {};
   for (const a of ds.accounts) (accountsByClient[a.client_id] ??= []).push(a.network);
   const end = weekEnd(week);
-  const posts = ds.posts
-    .filter((p) => p.post_date >= week && p.post_date <= end && (!clientFilter || p.client_id === clientFilter))
+  const inScope = (p: { client_id: string }) => !clientFilter || p.client_id === clientFilter;
+  // Atrasado: ainda Planejado ou Agendado, com data anterior a hoje.
+  const lateAll = ds.posts.filter((p) => inScope(p) && p.post_date < today && (p.status === "Planejado" || p.status === "Agendado"));
+  const posts = (atrasados ? lateAll : ds.posts.filter((p) => inScope(p) && p.post_date >= (dia || week) && p.post_date <= (dia || end)))
+    .filter((p) => !situacao || p.status === situacao)
     .sort((a, b) => a.post_date.localeCompare(b.post_date));
+  const label = atrasados ? "Atrasados" : dia ? (dia === today ? "Hoje" : dia === tomorrow ? "Amanhã" : fmtData(dia)) : "Semana";
+  const byStatus = STATUSES.map((st) => [st, posts.filter((p) => p.status === st).length] as const).filter(([, n]) => n > 0);
   const netsOf = (id: string) => ds.postNetworks.filter((n) => n.post_id === id).map((n) => n.network);
-  const today = todayISO();
   // Autoria: consulta separada e tolerante (funciona mesmo antes da migração de autoria).
   const { data: authorRows } = posts.length ? await sb.from("posts").select("id,created_by,updated_by").in("id", posts.map((p) => p.id)) : { data: [] };
   const authors = new Map((authorRows ?? []).map((r) => [r.id as string, r as { created_by: string | null; updated_by: string | null }]));
@@ -43,22 +62,43 @@ export default async function Postagens({ searchParams }: { searchParams: Promis
       </details>
 
       <div className="flex flex-wrap items-center gap-3">
-        <WeekBar path="/postagens" week={week} extra={{ cliente: clientFilter }} />
-        <form method="get" className="flex items-center gap-2">
+        <WeekBar path="/postagens" week={week} extra={{ cliente: clientFilter, situacao }} />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={url({ ...base, semana: weekStart(today), dia: today })} className={`btn ${dia === today && !atrasados ? "" : "btn-ghost"}`}>Hoje</Link>
+        <Link href={url({ ...base, semana: weekStart(tomorrow), dia: tomorrow })} className={`btn ${dia === tomorrow && !atrasados ? "" : "btn-ghost"}`}>Amanhã</Link>
+        <Link href={url({ ...base, semana: week })} className={`btn ${!dia && !atrasados ? "" : "btn-ghost"}`}>Semana toda</Link>
+        <form method="get" className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="semana" value={week} />
-          <select name="cliente" defaultValue={clientFilter} className="input !w-auto">
+          {atrasados && <input type="hidden" name="atrasados" value="1" />}
+          <select name="cliente" defaultValue={clientFilter} className="input !w-auto" aria-label="Cliente">
             <option value="">Todos os clientes</option>
             {ds.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
+          <select name="situacao" defaultValue={situacao} className="input !w-auto" aria-label="Situação">
+            <option value="">Todas as situações</option>
+            {STATUSES.map((st) => <option key={st} value={st}>{st}</option>)}
+          </select>
+          <DateInput name="dia" defaultValue={dia} className="input !w-36" ariaLabel="Só este dia" />
           <button className="btn btn-ghost">Filtrar</button>
         </form>
       </div>
+
+      {lateAll.length > 0 && !atrasados && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+          <span className="font-semibold text-amber-300">{lateAll.length} post(s) atrasado(s)</span> (ainda Planejado ou Agendado com data passada){" "}
+          <Link href={url({ ...base, atrasados: "1" })} className="font-semibold underline">Ver atrasados</Link>
+        </div>
+      )}
+      {atrasados && <div className="rounded-lg border border-line px-3 py-2 text-sm">Mostrando os atrasados de todas as semanas. <Link href={url({ ...base, semana: weekStart(today) })} className="font-semibold underline">Voltar para a semana</Link></div>}
+      <p className="text-sm font-semibold text-navy">{label}: {posts.length} post(s){byStatus.length > 0 && <span className="font-normal text-slate-600"> · {byStatus.map(([st, n]) => `${n} ${st.toLowerCase()}`).join(", ")}</span>}</p>
 
       <div className="card overflow-x-auto !p-0">
         <table className="w-full min-w-[980px]">
           <thead><tr>{["Data", "Cliente", "Formato", "Tema", "Redes", "Resumo", "Criado por", "Status", ""].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
           <tbody>
-            {posts.length === 0 && <tr><td className="td text-slate-500" colSpan={9}>Nenhum post nesta semana{clientFilter ? " para este cliente" : ""}.</td></tr>}
+            {posts.length === 0 && <tr><td className="td text-slate-500" colSpan={9}>Nenhum post {atrasados ? "atrasado" : dia ? "neste dia" : "nesta semana"}{clientFilter ? " para este cliente" : ""}{situacao ? ` com situação “${situacao}”` : ""}.</td></tr>}
             {posts.map((p) => (
               <tr key={p.id} className="hover:bg-accent/5">
                 <td className="td whitespace-nowrap">{diaSemana(p.post_date)} {fmtDiaMes(p.post_date)}</td>
