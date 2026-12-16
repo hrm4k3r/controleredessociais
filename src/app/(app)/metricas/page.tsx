@@ -1,5 +1,5 @@
 import CollectHint from "@/components/CollectHint";
-import { hintFor } from "@/lib/collect-hints";
+import { hintFor, NOT_AVAILABLE } from "@/lib/collect-hints";
 import SubmitButton from "@/components/SubmitButton";
 import { createClient } from "@/lib/supabase/server";
 import { loadDataset } from "@/lib/data";
@@ -58,7 +58,9 @@ export default async function Metricas({ searchParams }: { searchParams: Promise
                     const cur = ds.metrics.find((m) => m.client_id === c.id && m.network === r.network && m.week_start === week);
                     const old = previousMetric(ds, c.id, r.network, week);
                     const k = `m|${c.id}|${r.network}`;
-                    const num = (f: "followers" | "views" | "reach" | "interactions" | "clicks") => (
+                    const num = (f: "followers" | "views" | "reach" | "interactions" | "clicks") => NOT_AVAILABLE[r.network]?.includes(f) ? (
+                      <div className="text-center text-slate-500" title={`O ${r.network} não tem este número.`}>n/d</div>
+                    ) : (
                       <input title={hintFor(r.network, f)} name={`${k}|${f}`} inputMode="numeric" defaultValue={cur?.[f] ?? ""} placeholder={old?.[f] != null ? `ant. ${old[f]!.toLocaleString("pt-BR")}` : ""} className="input !w-28 !bg-yellow-50 text-right" />
                     );
                     return (

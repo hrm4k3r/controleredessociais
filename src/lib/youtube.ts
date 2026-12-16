@@ -59,9 +59,13 @@ export async function collectYoutube(token: string, win: Window): Promise<MetaNu
   const row = r.ok ? r.data.rows?.[0] : undefined;
   if (row) { values.views = row[0] ?? 0; values.interactions = (row[1] ?? 0) + (row[2] ?? 0) + (row[3] ?? 0); }
   else notes.push(r.ok ? "análises: o YouTube não devolveu linhas no período (0 visualizações?)" : `análises: ${r.error}`);
-  // Espectadores únicos (alcance): tenta à parte; se a API não oferecer para este canal, lançar à mão.
-  const u = await q("uniques");
-  const uv = u.ok ? u.data.rows?.[0]?.[0] : undefined;
-  if (typeof uv === "number") values.reach = uv; else notes.push("alcance (espectadores únicos) não disponível pela API: lance à mão");
+  // Espectadores únicos (alcance): a API só entrega "uniques" no relatório por dia ou mês (dimensions=day), nunca como total do período.
+  // Somamos os dias: quem assistiu em dois dias conta duas vezes, então pode superestimar um pouco (o Studio calcula o período inteiro).
+  const u = await googleGet<Report>("https://youtubeanalytics.googleapis.com/v2/reports", token, { ids: "channel==MINE", startDate: win.start, endDate: win.end, metrics: "uniques", dimensions: "day" });
+  const days = u.ok ? u.data.rows : undefined;
+  if (days && days.length) {
+    values.reach = days.reduce((s, r) => s + (r[1] ?? 0), 0);
+    notes.push("YouTube, alcance: soma dos espectadores únicos de cada dia (quem viu em mais de um dia conta de novo; o Studio pode mostrar um pouco menos).");
+  } else notes.push(`alcance (espectadores únicos) não veio da API${u.ok ? " (sem linhas no período)" : `: ${u.error}`}; lance à mão`);
   return { values, notes };
 }

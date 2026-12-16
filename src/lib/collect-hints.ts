@@ -14,6 +14,9 @@ export type NetworkHint = {
   note?: string;
 };
 
+/** Números que a rede não tem: o campo não aparece para lançar (e não é destacado em amarelo na busca). */
+export const NOT_AVAILABLE: Record<string, HintField[]> = { YouTube: ["clicks"] };
+
 export const FIELD_LABEL: Record<HintField, string> = { followers: "Seguidores (total)", views: "Visualizações", reach: "Alcance", interactions: "Interações", clicks: "Cliques/Visitas" };
 
 export const COLLECT_HINTS: Record<string, NetworkHint> = {

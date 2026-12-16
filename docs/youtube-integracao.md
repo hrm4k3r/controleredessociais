@@ -22,7 +22,7 @@ Busca **inscritos, visualizações, interações e espectadores únicos** de cad
 | Seguidores | inscritos atuais (se o canal não ocultar) |
 | Visualizações | `views` |
 | Interações | `likes` + `comments` + `shares` |
-| Alcance | `uniques` (espectadores únicos), se a API entregar; senão, lançar à mão |
+| Alcance | soma diária de `uniques` (espectadores únicos por dia; a API não entrega o total do período). Pode superestimar um pouco, porque quem assiste em dois dias conta duas vezes; senão, lançar à mão |
 | Cliques/visitas | não existe no YouTube |
 
 ## Limites
