@@ -76,15 +76,13 @@ export default function PostForm({ action, clients, accountsByClient, formats, t
         </div>
         <p className="mt-1 text-xs text-slate-500">Um post em várias redes conta como 1 para a meta. Só o status “Postado” conta.</p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="label">Link da postagem</label>
-          <input type="url" name="link" defaultValue={initial?.link ?? ""} placeholder="https://" className="input" />
-        </div>
-        <div>
-          <label className="label">Observações</label>
-          <input name="notes" defaultValue={initial?.notes ?? ""} className="input" />
-        </div>
+      <div>
+        <label className="label">Link da postagem</label>
+        <input type="url" name="link" defaultValue={initial?.link ?? ""} placeholder="https://" className="input" />
+      </div>
+      <div>
+        <label className="label">Observações</label>
+        <textarea name="notes" rows={7} defaultValue={initial?.notes ?? ""} placeholder="Roteiro, legenda, ideias, o que pedir ao cliente…" className="input min-h-32 resize-y" />
       </div>
       <SubmitButton className="btn btn-accent">{submitLabel}</SubmitButton>
     </form>
