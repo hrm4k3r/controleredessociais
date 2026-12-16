@@ -5,6 +5,10 @@ import { one, ok as okParam, resultWeekParam } from "@/lib/params";
 import { Flash, WeekBar } from "@/components/ui";
 import { socialClientFilter } from "@/lib/social-clients";
 import { publicLink } from "@/lib/report-data";
+import { loadDataset } from "@/lib/data";
+import { buildWeeklyIdeasPrompt } from "@/lib/weekly-ideas";
+import { fmtPeriodo, addDays } from "@/lib/dates";
+import CopyPrompt from "@/components/CopyPrompt";
 import { createLink, regenerateLink, saveNotes } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +26,8 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
   const { data: note } = await sb.from("weekly_notes").select("comment,next_steps,public_token").eq("client_id", clientId).eq("week_start", week).maybeSingle();
   const { data: emails } = await sb.from("client_emails").select("email").eq("client_id", clientId);
   const { data: log } = await sb.from("email_log").select("recipient,status,detail,sent_at,trigger").eq("client_id", clientId).eq("week_start", week).order("sent_at", { ascending: false }).limit(10);
+  let ideas = "", ideasErr = "";
+  try { ideas = buildWeeklyIdeasPrompt(await loadDataset(sb, clientId), clientId, week, note); } catch (e) { ideasErr = e instanceof Error ? e.message : "Erro"; }
   const img = `/api/relatorio/${clientId}/${week}`;
   const link = note?.public_token ? publicLink(note.public_token) : null;
   const key = `${clientId}-${week}-${note?.comment?.length ?? 0}-${note?.next_steps?.length ?? 0}`;
@@ -55,6 +61,12 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
             <SubmitButton className="btn btn-accent">Salvar e atualizar imagem</SubmitButton>
             <p className="text-xs text-slate-500">Textos longos são resumidos na imagem para caber no formato Stories. Dados vêm de Postagens, Métricas e Resultados.</p>
           </form>
+
+          <div className="card space-y-3">
+            <h2 className="font-bold text-navy">Ideias de post com o Claude</h2>
+            <p className="text-sm text-slate-600">Leva os resultados de {fmtPeriodo(week)} (números, posts, seguidores x não seguidores) e pede ideias para a semana de {fmtPeriodo(addDays(week, 7))}. Copie, abra o Claude, cole e envie.</p>
+            {ideasErr ? <p className="text-sm text-red-600">{ideasErr}</p> : <CopyPrompt text={ideas} />}
+          </div>
 
           <div className="card space-y-3">
             <h2 className="font-bold text-navy">Página para o cliente (celular)</h2>
