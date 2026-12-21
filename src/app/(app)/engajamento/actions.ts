@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isValidISO } from "@/lib/dates";
-import { isField } from "@/lib/engagement";
+import { cleanHandle, isField } from "@/lib/engagement";
 
 type R<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const TABLE = "engagement_log";
@@ -20,6 +20,33 @@ export async function bumpEngagement(client_id: string, day: string, field: stri
   if (e2) return { ok: false, error: e2.message };
   revalidatePath("/engajamento");
   return { ok: true, value };
+}
+
+export async function addProfile(formData: FormData): Promise<void> {
+  const client_id = String(formData.get("client_id") ?? "");
+  const handle = cleanHandle(String(formData.get("handle") ?? ""));
+  const note = String(formData.get("note") ?? "").trim().slice(0, 120);
+  if (!client_id || !handle) return;
+  const sb = await createClient();
+  await sb.from("engagement_profiles").upsert({ client_id, handle, note: note || null }, { onConflict: "client_id,handle", ignoreDuplicates: true });
+  revalidatePath("/engajamento");
+}
+
+export async function markProfileCommented(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  const day = String(formData.get("day") ?? "");
+  if (!id || !isValidISO(day)) return;
+  const sb = await createClient();
+  await sb.from("engagement_profiles").update({ last_commented_on: day }).eq("id", id);
+  revalidatePath("/engajamento");
+}
+
+export async function removeProfile(formData: FormData): Promise<void> {
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  const sb = await createClient();
+  await sb.from("engagement_profiles").delete().eq("id", id);
+  revalidatePath("/engajamento");
 }
 
 /** Observação do dia (alvos, grupos usados...). */

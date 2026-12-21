@@ -29,3 +29,9 @@ export function weekSummary(rows: EngRow[], clientId: string): WeekSummary {
   }
   return s;
 }
+
+/** Limpa o @ digitado ou colado (aceita link do Instagram). */
+export function cleanHandle(raw: string): string {
+  const s = raw.trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").split(/[/?#\s]/)[0].replace(/^@+/, "").toLowerCase();
+  return /^[a-z0-9._]{1,30}$/.test(s) ? s : "";
+}

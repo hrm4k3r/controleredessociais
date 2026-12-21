@@ -5,6 +5,7 @@ import { one } from "@/lib/params";
 import { socialClientFilter } from "@/lib/social-clients";
 import DateInput from "@/components/DateInput";
 import EngagementCard from "@/components/EngagementCard";
+import { addProfile, markProfileCommented, removeProfile } from "./actions";
 import { dayDone, TARGETS, weekSummary, type EngRow } from "@/lib/engagement";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,8 @@ export default async function Engajamento({ searchParams }: { searchParams: Prom
     onlySocial(sb.from("clients").select("id,name").eq("active", true)).order("sort"),
     sb.from("engagement_log").select("client_id,day,comments,groups,replies,dms,notes").gte("day", week).lte("day", weekEnd(week)),
   ]);
+  const profRes = await sb.from("engagement_profiles").select("id,client_id,handle,note,last_commented_on").order("last_commented_on", { ascending: true, nullsFirst: true });
+  const profiles = (profRes.data ?? []) as { id: string; client_id: string; handle: string; note: string | null; last_commented_on: string | null }[];
   const list = (clients ?? []).map((c) => ({ id: c.id as string, name: c.name as string }));
   const rows = (logRes.data ?? []) as EngRow[];
   const href = (d: string) => `/engajamento?dia=${d}`;
@@ -80,6 +83,47 @@ export default async function Engajamento({ searchParams }: { searchParams: Prom
             })}
             {list.length === 0 && <p className="text-sm text-slate-500">Nenhum cliente ativo.</p>}
           </div>
+
+          <section className="card space-y-3">
+            <h2 className="text-base font-bold text-navy">Perfis para comentar</h2>
+            <p className="text-sm text-slate-600">Até 10 por cliente, com post recente. Os que estão há mais tempo sem comentário aparecem primeiro; use “Comentei” para registrar.</p>
+            {profRes.error && (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+                Para usar a lista, rode a migração <code>supabase/migrations/20261221000002_engajamento_perfis.sql</code> no Supabase.
+              </div>
+            )}
+            {list.map((c) => {
+              const mine = profiles.filter((p) => p.client_id === c.id);
+              return (
+                <details key={c.id} className="rounded-lg border border-line px-3 py-2" open={mine.length > 0 && mine.length < 4}>
+                  <summary className="cursor-pointer text-sm font-semibold text-navy">{c.name} <span className="font-normal text-slate-500">({mine.length} perfis)</span></summary>
+                  <ul className="mt-2 divide-y divide-line text-sm">
+                    {mine.map((p) => {
+                      const gap = p.last_commented_on ? Math.round((Date.parse(today) - Date.parse(p.last_commented_on)) / 86400000) : null;
+                      return (
+                        <li key={p.id} className="flex flex-wrap items-center gap-2 py-1.5">
+                          <a href={`https://www.instagram.com/${p.handle}/`} target="_blank" rel="noreferrer" className="font-medium text-navy underline">@{p.handle}</a>
+                          {p.note && <span className="text-slate-500">{p.note}</span>}
+                          <span className={`ml-auto text-xs ${gap === null || gap >= 7 ? "text-amber-700" : "text-slate-500"}`}>
+                            {gap === null ? "nunca comentou" : gap === 0 ? "comentou hoje" : `há ${gap} dia(s)`}
+                          </span>
+                          <form action={markProfileCommented}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="day" value={today} /><button className="btn btn-ghost !px-2 !py-1 text-xs">Comentei</button></form>
+                          <form action={removeProfile}><input type="hidden" name="id" value={p.id} /><button className="btn btn-ghost !px-2 !py-1 text-xs" aria-label={`Remover @${p.handle}`}>Remover</button></form>
+                        </li>
+                      );
+                    })}
+                    {mine.length === 0 && <li className="py-1.5 text-slate-500">Nenhum perfil ainda.</li>}
+                  </ul>
+                  <form action={addProfile} className="mt-2 flex flex-wrap gap-2">
+                    <input type="hidden" name="client_id" value={c.id} />
+                    <input name="handle" required placeholder="@perfil ou link do Instagram" className="input !w-56" />
+                    <input name="note" placeholder="Tipo (ex.: turismo local)" className="input !w-48" />
+                    <button className="btn">Adicionar</button>
+                  </form>
+                </details>
+              );
+            })}
+          </section>
 
           <section className="card space-y-2">
             <h2 className="text-base font-bold text-navy">Semana {fmtPeriodo(week)}</h2>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayDone, isField, TARGETS, weekSummary, type EngRow } from "./engagement";
+import { cleanHandle, dayDone, isField, TARGETS, weekSummary, type EngRow } from "./engagement";
 
 const row = (client_id: string, day: string, comments: number, extra: Partial<EngRow> = {}): EngRow => ({ client_id, day, comments, groups: 0, replies: 0, dms: 0, notes: null, ...extra });
 
@@ -23,5 +23,11 @@ describe("rotina de engajamento", () => {
     expect(isField("comments")).toBe(true);
     expect(isField("notes")).toBe(false);
     expect(isField(1)).toBe(false);
+  });
+  it("limpa o @ digitado ou colado do link do Instagram", () => {
+    expect(cleanHandle("@Riotur.Rio")).toBe("riotur.rio");
+    expect(cleanHandle("https://www.instagram.com/curtamais/?hl=pt")).toBe("curtamais");
+    expect(cleanHandle("nome com espaço")).toBe("nome");
+    expect(cleanHandle("@@@")).toBe("");
   });
 });
