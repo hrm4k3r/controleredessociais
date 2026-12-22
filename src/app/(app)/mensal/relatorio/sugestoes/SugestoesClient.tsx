@@ -3,8 +3,9 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { gerar, lerResposta, criar, type CriarResult, type GerarState } from "./actions";
 import { fmtData } from "@/lib/dates";
+import { outrosCitados } from "@/lib/client-mentions";
 
-export default function SugestoesClient({ clientId, month, pedido, hasKey }: { clientId: string; month: string; pedido: string; hasKey: boolean }) {
+export default function SugestoesClient({ clientId, clientName, outros, month, pedido, hasKey }: { clientId: string; clientName: string; outros: string[]; month: string; pedido: string; hasKey: boolean }) {
   const [gen, runGen, genPending] = useActionState<GerarState, FormData>(gerar, null);
   const [rd, runRead, readPending] = useActionState<GerarState, FormData>(lerResposta, null);
   const [copied, setCopied] = useState(false);
@@ -46,19 +47,22 @@ export default function SugestoesClient({ clientId, month, pedido, hasKey }: { c
         </form>
       )}
       {state && !state.ok && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-800">{state.error}</div>}
-      {state?.ok && <Result key={JSON.stringify(state.sugestoes).length + state.next} clientId={state.clientId} s={state.sugestoes} />}
+      {state?.ok && <Result key={JSON.stringify(state.sugestoes).length + state.next} clientId={state.clientId} clientName={clientName} outros={outros} s={state.sugestoes} />}
     </div>
   );
 }
 
-function Result({ clientId, s }: { clientId: string; s: NonNullable<Extract<GerarState, { ok: true }>>["sugestoes"] }) {
+function Result({ clientId, clientName, outros, s }: { clientId: string; clientName: string; outros: string[]; s: NonNullable<Extract<GerarState, { ok: true }>>["sugestoes"] }) {
   const [t, setT] = useState<boolean[]>(() => s.tarefas.map(() => true));
   const [p, setP] = useState<boolean[]>(() => s.posts.map(() => true));
   const [res, setRes] = useState<CriarResult | null>(null);
   const [busy, start] = useTransition();
+  const [asking, setAsking] = useState(false);
   const toggle = (arr: boolean[], set: (v: boolean[]) => void, i: number) => set(arr.map((v, j) => (j === i ? !v : v)));
   const nSel = t.filter(Boolean).length + p.filter(Boolean).length;
-  const confirm = () => start(async () => setRes(await criar({ clientId, tarefas: s.tarefas.filter((_, i) => t[i]), posts: s.posts.filter((_, i) => p[i]) })));
+  const confirm = () => { setAsking(false); start(async () => setRes(await criar({ clientId, tarefas: s.tarefas.filter((_, i) => t[i]), posts: s.posts.filter((_, i) => p[i]) }))); };
+  const selecionados = [...s.tarefas.filter((_, i) => t[i]).map((x) => `${x.titulo} ${x.notas}`), ...s.posts.filter((_, i) => p[i]).map((x) => `${x.resumo} ${x.notas}`)];
+  const citados = outrosCitados(outros, selecionados);
   return (
     <div className="space-y-5">
       <div className="card space-y-2">
@@ -86,10 +90,20 @@ function Result({ clientId, s }: { clientId: string; s: NonNullable<Extract<Gera
         ))}
       </div>
       <div className="card flex flex-wrap items-center gap-3">
-        <button className="btn btn-accent" disabled={busy || nSel === 0 || res?.ok === true} onClick={confirm}>{busy ? "Criando…" : `Criar ${nSel} selecionado${nSel === 1 ? "" : "s"} no painel`}</button>
+        <button className="btn btn-accent" disabled={busy || nSel === 0 || res?.ok === true} onClick={() => setAsking(true)}>{busy ? "Criando…" : `Criar ${nSel} selecionado${nSel === 1 ? "" : "s"} no painel`}</button>
         <span className="text-sm text-slate-600">Tarefas entram em “A fazer” e posts como “Planejado”. Dá para editar tudo depois.</span>
         {res?.ok && <span className="text-sm font-medium text-green-700">Criado: {res.tarefas} tarefa(s) e {res.posts} post(s). <Link className="underline" href="/tarefas">Ver tarefas</Link> · <Link className="underline" href="/postagens">Ver postagens</Link></span>}
         {res && !res.ok && <span className="text-sm font-medium text-red-700">{res.error}</span>}
+        {asking && (
+          <div role="alertdialog" aria-label="Confirmar cliente" className="w-full space-y-2 rounded-lg border-2 border-accent bg-surface p-3">
+            <p className="text-sm font-semibold text-navy">Vai criar {s.tarefas.filter((_, i) => t[i]).length} tarefa(s) e {s.posts.filter((_, i) => p[i]).length} post(s) no cliente <span className="rounded bg-accent px-1.5 py-0.5 text-white">{clientName}</span>. Confere?</p>
+            {citados.length > 0 && <p className="rounded border border-amber-300 bg-amber-50 px-2 py-1 text-sm text-amber-900">Atenção: o texto cita {citados.join(", ")}. Se o pedido era de outro cliente, cancele e abra o relatório do cliente certo.</p>}
+            <div className="flex gap-2">
+              <button className="btn btn-accent" onClick={confirm}>Sim, criar em {clientName}</button>
+              <button className="btn btn-ghost" onClick={() => setAsking(false)}>Cancelar</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
