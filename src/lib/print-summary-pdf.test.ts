@@ -26,4 +26,13 @@ describe("resumo da revista (PDF)", () => {
     const big = await buildSummaryPdf({ job: { title: "Grande", kind: "revista", pages: 40, due_date: null }, clientName: "X", pages: many, names: {}, generatedAt: "2026-11-25", withValues: true });
     expect(big.length).toBeGreaterThan(empty.length);
   });
+  it("inclui a arte da página e ignora arquivo inválido", async () => {
+    // JPEG mínimo (1x1) válido
+    const jpg = Uint8Array.from(Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64"));
+    const job = { title: "Revista", kind: "revista", pages: 24, due_date: null };
+    const sem = await buildSummaryPdf({ job, clientName: "X", pages, names: {}, generatedAt: "2026-11-25" });
+    const com = await buildSummaryPdf({ job, clientName: "X", pages, names: {}, generatedAt: "2026-11-25", arts: { "1": jpg, "2": Uint8Array.from([1, 2, 3]) } });
+    expect(Buffer.from(com.subarray(0, 5)).toString()).toBe("%PDF-");
+    expect(com.length).toBeGreaterThan(sem.length);
+  });
 });

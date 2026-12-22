@@ -20,9 +20,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     loadMemberNames(sb),
   ]);
   if (pg.error) return new NextResponse("Rode a migração das páginas dos impressos.", { status: 500 });
+  const pages = (pg.data ?? []) as PrintPage[];
+  // Artes (opcional: sem a migração das artes, o PDF sai como antes).
+  const arts: Record<string, Uint8Array> = {};
+  const artRes = await sb.from("print_pages").select("id,art_path").eq("job_id", id).not("art_path", "is", null);
+  await Promise.all(((artRes.data ?? []) as { id: string; art_path: string }[]).map(async (a) => {
+    const f = await sb.storage.from("impressos-artes").download(a.art_path);
+    if (f.data) arts[a.id] = new Uint8Array(await f.data.arrayBuffer());
+  }));
   const today = todayISO();
   const bytes = await buildSummaryPdf({
-    job: j, clientName: (cl.data as { name: string } | null)?.name ?? null, pages: (pg.data ?? []) as PrintPage[], names,
+    job: j, clientName: (cl.data as { name: string } | null)?.name ?? null, pages, names, arts,
     generatedAt: today, withValues: new URL(req.url).searchParams.get("valores") === "1",
   });
   const slug = j.title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "trabalho";

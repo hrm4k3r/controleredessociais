@@ -10,7 +10,10 @@ type Input = {
   names: Record<string, string>;
   generatedAt: string; // aaaa-mm-dd
   withValues?: boolean;
+  arts?: Record<string, Uint8Array>; // JPEG da arte de cada página (id da página → bytes)
 };
+
+const ART_W = 170, ART_H = 118; // caixa máxima da miniatura da arte no PDF
 
 const W = 595.28, H = 841.89, M = 40;
 const NAVY = rgb(0.12, 0.16, 0.27), ACCENT = rgb(0.357, 0.278, 0.761) /* roxo Rixxer */, PINK = rgb(0.867, 0.416, 0.839), MUTED = rgb(0.39, 0.44, 0.54), LINE = rgb(0.87, 0.89, 0.93), TEXT = rgb(0.11, 0.14, 0.22);
@@ -55,6 +58,8 @@ export async function buildSummaryPdf(inp: Input): Promise<Uint8Array> {
   /** Faixa em degradê roxo → rosa (identidade Rixxer). */
   const strip = (pg: PDFPage, yy: number, h: number) => { const n = 48, w = W / n; for (let i = 0; i < n; i++) pg.drawRectangle({ x: i * w, y: yy, width: w + 0.6, height: h, color: lerp(i / (n - 1)) }); };
   const T = (s: string) => safe(s);
+  /** Arte inválida (arquivo corrompido) não derruba o PDF: a linha sai sem imagem. */
+  const embedArt = async (b: Uint8Array) => { try { return await doc.embedJpg(b); } catch { return null; } };
 
   let page: PDFPage = doc.addPage([W, H]);
   let y = H - M;
@@ -134,8 +139,10 @@ export async function buildSummaryPdf(inp: Input): Promise<Uint8Array> {
       const titleLines = wrap(T(`${p.title}${p.advertiser ? ` (${p.advertiser})` : ""}`), bold, 10, 186);
       const noteLines = p.notes ? wrap(T(p.notes), font, 9, W - 2 * M - 34) : [];
       const who = p.assignee_id ? inp.names[p.assignee_id] : null;
+      const art = inp.arts?.[p.id] ? await embedArt(inp.arts[p.id]) : null;
+      const artDims = art ? art.scaleToFit(ART_W, ART_H) : null;
       const block = Math.max(titleLines.length * 12.5, 24); // altura da linha principal (tipo + tamanho ocupam 2 linhas)
-      const h = 8 + block + (noteLines.length ? noteLines.length * 11.5 + 2 : 0) + 6;
+      const h = 8 + block + (noteLines.length ? noteLines.length * 11.5 + 2 : 0) + (artDims ? artDims.height + 8 : 0) + 6;
       ensure(h);
       page.drawLine({ start: { x: M, y: y - 4 }, end: { x: W - M, y: y - 4 }, thickness: 0.4, color: LINE });
       let ty = y - 17;
@@ -150,6 +157,11 @@ export async function buildSummaryPdf(inp: Input): Promise<Uint8Array> {
       if (inp.withValues && p.value != null) { const v = brl(p.value); page.drawText(v, { x: colX.val - font.widthOfTextAtSize(v, 8.5), y: ty - 22, size: 8.5, font, color: MUTED }); }
       ty -= block;
       noteLines.forEach((ln, i) => page.drawText(ln, { x: colX.title, y: ty - 1 - i * 11.5, size: 9, font, color: MUTED }));
+      if (art && artDims) {
+        const ay = ty - 1 - noteLines.length * 11.5 - 4 - artDims.height;
+        page.drawRectangle({ x: colX.title - 1, y: ay - 1, width: artDims.width + 2, height: artDims.height + 2, borderColor: LINE, borderWidth: 0.6 });
+        page.drawImage(art, { x: colX.title, y: ay, width: artDims.width, height: artDims.height });
+      }
       y -= h;
     }
     y -= 12;
