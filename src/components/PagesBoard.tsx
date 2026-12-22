@@ -3,7 +3,8 @@ import DateInput from "@/components/DateInput";
 import Author from "@/components/Author";
 import { fmtData } from "@/lib/dates";
 import { brl, fmtPages, PAGE_KINDS, PAGE_SIZES, PAGE_STATUSES, pageKindOf, pagesSummary, sizeLabel, type PrintPage } from "@/lib/impressos";
-import { deletePage, savePage, setPageStatus } from "@/app/(impressos)/impressos/actions";
+import PageArtUpload from "@/components/PageArtUpload";
+import { deletePage, removePageArt, savePage, setPageStatus } from "@/app/(impressos)/impressos/actions";
 
 type Person = { id: string; name: string };
 const money = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
@@ -43,7 +44,7 @@ function PageForm({ jobId, people, initial, today, compact }: { jobId: string; p
 }
 
 /** Quadro de produção das páginas de um trabalho (ex.: cada anunciante de uma revista). */
-export default function PagesBoard({ jobId, pages, capacity, people, names }: { jobId: string; pages: PrintPage[]; capacity: number | null; people: Person[]; names: Record<string, string> }) {
+export default function PagesBoard({ jobId, pages, capacity, people, names, artUrls = {} }: { jobId: string; pages: PrintPage[]; capacity: number | null; people: Person[]; names: Record<string, string>; artUrls?: Record<string, string> }) {
   const sum = pagesSummary(pages, capacity);
   const sorted = [...pages].sort((a, b) => (a.page_number ?? 9999) - (b.page_number ?? 9999) || a.position - b.position);
   return (
@@ -82,6 +83,12 @@ export default function PagesBoard({ jobId, pages, capacity, people, names }: { 
                 const k = pageKindOf(p.kind);
                 return (
                   <article key={p.id} className="card space-y-2 !p-3">
+                    {artUrls[p.id] && (
+                      <a href={artUrls[p.id]} target="_blank" rel="noopener noreferrer" title="Abrir a arte em tamanho grande" className="block overflow-hidden rounded-lg border border-line bg-white">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={artUrls[p.id]} alt={`Arte: ${p.title}`} loading="lazy" className="mx-auto max-h-56 w-full object-contain" />
+                      </a>
+                    )}
                     <div className="flex items-start gap-2">
                       {p.page_number != null && <span className="badge bg-navy text-white">p. {p.page_number}</span>}
                       <div className="min-w-0 flex-1 font-semibold text-navy">{k.icon} {p.title}</div>
@@ -107,6 +114,10 @@ export default function PagesBoard({ jobId, pages, capacity, people, names }: { 
                     <details>
                       <summary className="cursor-pointer text-xs font-semibold text-accent">Editar</summary>
                       <div className="mt-2 space-y-2">
+                        <div className="flex flex-wrap items-start gap-2">
+                          <PageArtUpload pageId={p.id} has={!!artUrls[p.id]} />
+                          {artUrls[p.id] && <form action={removePageArt}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="job_id" value={jobId} /><SubmitButton className="btn btn-ghost !px-2 !py-1 text-xs !text-red-700" confirm="Remover a imagem da arte?">Remover arte</SubmitButton></form>}
+                        </div>
                         <PageForm jobId={jobId} people={people} initial={p} compact />
                         <form action={deletePage}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="job_id" value={jobId} /><SubmitButton className="btn btn-ghost !text-red-700 !py-1 text-xs" confirm="Excluir esta página?">Excluir</SubmitButton></form>
                       </div>

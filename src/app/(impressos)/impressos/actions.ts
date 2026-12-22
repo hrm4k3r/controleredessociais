@@ -10,6 +10,7 @@ type SB = Awaited<ReturnType<typeof createClient>>;
 const txt = (fd: FormData, k: string) => { const v = String(fd.get(k) ?? "").trim(); return v === "" ? null : v; };
 const date = (v: string | null) => (v && isValidISO(v) ? v : null);
 const int = (v: string | null) => { const n = Number(v); return v && Number.isInteger(n) && n > 0 ? n : null; };
+const ART_BUCKET = "impressos-artes";
 const refresh = () => revalidatePath("/impressos", "layout");
 async function imp() {
   const sb = await createClient();
@@ -197,8 +198,40 @@ export async function setPageStatus(fd: FormData) {
 
 export async function deletePage(fd: FormData) {
   const sb = await imp();
+  const { data: old } = await sb.from("print_pages").select("art_path").eq("id", String(fd.get("id"))).maybeSingle();
+  if (old?.art_path) await sb.storage.from(ART_BUCKET).remove([old.art_path as string]);
   const { error } = await sb.from("print_pages").delete().eq("id", String(fd.get("id")));
   if (error) throw new Error(error.message);
   refresh();
   redirect(jobUrl(String(fd.get("job_id")), "ok=1#paginas"));
 }
+
+/** Guarda a imagem da arte da página (já reduzida para JPEG no navegador). Substitui a anterior. */
+export async function uploadPageArt(fd: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+  const sb = await imp();
+  const id = String(fd.get("id") ?? "");
+  const file = fd.get("file");
+  if (!id || !(file instanceof File) || file.size === 0) return { ok: false, error: "Escolha uma imagem." };
+  if (file.type !== "image/jpeg") return { ok: false, error: "Formato inválido (use JPG, PNG ou WebP)." };
+  if (file.size > 2_800_000) return { ok: false, error: "Imagem muito grande." };
+  const { data: pg, error: e0 } = await sb.from("print_pages").select("organization_id").eq("id", id).maybeSingle();
+  if (e0 || !pg) return { ok: false, error: e0?.message.includes("art_path") ? MISSING_ART : "Página não encontrada." };
+  const path = `${pg.organization_id}/${id}.jpg`;
+  const up = await sb.storage.from(ART_BUCKET).upload(path, file, { contentType: "image/jpeg", upsert: true });
+  if (up.error) return { ok: false, error: /bucket/i.test(up.error.message) ? MISSING_ART : up.error.message };
+  const { error } = await sb.from("print_pages").update({ art_path: path }).eq("id", id);
+  if (error) return { ok: false, error: error.message.includes("art_path") ? MISSING_ART : error.message };
+  refresh();
+  return { ok: true };
+}
+
+export async function removePageArt(fd: FormData) {
+  const sb = await imp();
+  const id = String(fd.get("id") ?? "");
+  const { data: pg } = await sb.from("print_pages").select("art_path").eq("id", id).maybeSingle();
+  if (pg?.art_path) await sb.storage.from(ART_BUCKET).remove([pg.art_path as string]);
+  await sb.from("print_pages").update({ art_path: null }).eq("id", id);
+  refresh();
+  redirect(jobUrl(String(fd.get("job_id")), "ok=1#paginas"));
+}
+const MISSING_ART = "Para guardar a arte, rode a migração supabase/migrations/20261222000001_impressos_arte.sql no Supabase.";

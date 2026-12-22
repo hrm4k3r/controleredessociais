@@ -39,6 +39,14 @@ export default async function Trabalho({ params, searchParams }: { params: Promi
     loadMembers(sb, access.orgModules),
   ]);
   const pages = (pgr.data ?? []) as PrintPage[];
+  // Artes: coluna e bucket são opcionais (migração 20261222000001); sem eles, o quadro funciona sem imagens.
+  const artUrls: Record<string, string> = {};
+  const artRes = await sb.from("print_pages").select("id,art_path").eq("job_id", id).not("art_path", "is", null);
+  const withArt = (artRes.data ?? []) as { id: string; art_path: string }[];
+  if (withArt.length > 0) {
+    const signed = await sb.storage.from("impressos-artes").createSignedUrls(withArt.map((a) => a.art_path), 3600);
+    withArt.forEach((a, i) => { const u = signed.data?.[i]?.signedUrl; if (u) artUrls[a.id] = u; });
+  }
   const people = members.filter((m) => m.modules.includes("impressos")).map((m) => ({ id: m.id, name: m.name }));
   const steps = (sr.data ?? []) as PrintStep[];
   const proofs = (pr.data ?? []) as PrintProof[];
@@ -90,7 +98,7 @@ export default async function Trabalho({ params, searchParams }: { params: Promi
       {(hasPages(job.kind) || pages.length > 0) && (pgr.error ? (
         <div className="rounded-lg border border-yellow-300 bg-yellow-50 px-3 py-2 text-sm font-medium text-yellow-800">Para usar as páginas/anunciantes, rode no Supabase a migração <code>20261119000020_impressos_paginas.sql</code>.</div>
       ) : (
-        <PagesBoard jobId={id} pages={pages} capacity={job.pages} people={people} names={names} />
+        <PagesBoard jobId={id} pages={pages} capacity={job.pages} people={people} names={names} artUrls={artUrls} />
       ))}
 
       <section id="etapas" className="card space-y-3">
